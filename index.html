@@ -82,6 +82,36 @@
   @keyframes bounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
   .wiggle { animation: wiggle .6s ease; }
   @keyframes wiggle { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-15deg); } 75% { transform: rotate(15deg); } }
+  .step { width: 100%; display: flex; align-items: center; gap: 10px; text-align: left; padding: 12px 14px; margin-top: 12px; min-height: 76px; }
+  .step .num { background: rgba(255,255,255,.3); width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  .step .ico { font-size: 34px; text-shadow: none; }
+  .step .txt { flex: 1; font-size: 22px; }
+  .step .txt small { display: block; font-size: 14px; opacity: .9; }
+  .step .tick { font-size: 26px; }
+  .objrow { display: flex; align-items: center; gap: 8px; line-height: 1.15; transition: opacity .2s; white-space: nowrap; }
+  .objrow b { min-width: 34px; }
+  .stones { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px 10px; margin: 16px 0 8px; }
+  .stone { position: relative; height: 56px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 20px; color: #fff; box-shadow: 0 5px 0 rgba(0,0,0,.1); color: #bbb; }
+  .stone.done { color: #fff; }
+  .stone.here { transform: scale(1.12); }
+  .frog { font-size: 34px; display: inline-block; }
+  .frog.hop { animation: hop .45s ease; }
+  @keyframes hop { 0% { transform: translate(-30px, 10px); } 50% { transform: translate(-15px, -30px); } 100% { transform: translate(0, 0); } }
+  .flip { perspective: 1000px; height: 260px; margin: 12px 0; cursor: pointer; }
+  .flip-inner { position: relative; width: 100%; height: 100%; transition: transform .5s; transform-style: preserve-3d; }
+  .flip-inner.flipped { transform: rotateY(180deg); }
+  .face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 28px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 900; font-size: 60px; box-shadow: 0 8px 0 rgba(0,0,0,.08); }
+  .face small { font-size: 18px; color: #e8590c; }
+  .front { background: #fff; color: #7b5cff; }
+  .back { background: #34c759; color: #fff; transform: rotateY(180deg); font-size: 46px; }
+  .fingers { display: flex; justify-content: center; align-items: flex-end; gap: 6px; height: 90px; margin: 10px 0; }
+  .finger { width: 20px; height: 80px; border-radius: 10px 10px 4px 4px; }
+  .finger.down { height: 30px; }
+  .fmap { display: grid; grid-template-columns: repeat(13, 1fr); gap: 2px; background: rgba(255,255,255,.6); padding: 4px; border-radius: 12px; }
+  .fh { font-weight: 900; font-size: 12px; text-align: center; padding: 3px 0; color: #7b5cff; }
+  .fc { aspect-ratio: 1; border-radius: 4px; font-size: 11px; display: flex; align-items: center; justify-content: center; color: #fff; box-shadow: inset 0 0 0 1px #eee; }
+  .legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; font-size: 13px; font-weight: 800; margin: 6px 0; }
+  .legend i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: middle; margin-right: 4px; box-shadow: inset 0 0 0 1px #ccc; }
   .ver { text-align: center; color: #b9a9cc; font-size: 12px; margin-top: 16px; }
 </style>
 </head>
@@ -91,7 +121,7 @@
 <div id="app"></div>
 <script>
 "use strict";
-var VERSION = "2.3";
+var VERSION = "2.4";
 var MAX = 12, ROUND = 10;
 var C = { purple: "#7b5cff", green: "#34c759", red: "#ff5a5f", orange: "#ff9f1c", blue: "#4f8cff", grey: "#9e8fb2", pink: "#ff5fa2" };
 var TC = ["#ff6b6b","#ff5fa2","#c86bfa","#8f6bff","#5c7cfa","#38b6ff","#20c997","#40c057","#94d82d","#fcc419","#ff922b","#e8590c"];
@@ -198,6 +228,11 @@ var Snd = (function () {
       if (!ready()) return; var t = ctx.currentTime;
       [60, 64, 67, 72, 67, 72, 76, 79].forEach(function (m, i) { note(hz(m), t + i * 0.13, 0.3, 0.2, "triangle"); });
       [72, 76, 79, 84].forEach(function (m) { note(hz(m), t + 1.1, 1.4, 0.12, "sine"); });
+    },
+    blip: function (i) {
+      if (!ready()) return;
+      var scale = [60, 62, 64, 67, 69, 72, 74, 76, 79, 81, 84, 86, 88];
+      note(hz(scale[i % scale.length] + 12), ctx.currentTime, 0.25, 0.15, "triangle");
     },
     cheer: function () {
       if (!ready()) return; var t = ctx.currentTime;
@@ -310,16 +345,20 @@ function showHome() {
     el("div", { "class": "top" }, [el("div", { style: "width:46px" }), el("div", { style: "flex:1" }, [el("h1", { text: "Times Tables" })]), musicBtn()]),
     el("div", { "class": "stats" }, [
       el("span", { "class": "pill", style: "color:#e8a200", text: "★ " + total + " / " + (MAX * 3) }),
-      el("span", { "class": "pill", style: "color:#c2255c", text: "🏆 " + stickerCount() + " / " + MAX + " stickers" })
+      el("span", { "class": "pill", style: "color:#c2255c", text: "🏆 " + stickerCount() + " / " + MAX }),
+      el("span", { "class": "pill", style: "color:#2b8a3e", text: "⭐ " + masteredCount() + " / 78 facts" }),
+      dayStreak() > 1 ? el("span", { "class": "pill", style: "color:#e8590c", text: "🔥 " + dayStreak() + " days" }) : null
     ]),
-    el("div", { "class": "sub", text: "Pick a table to practise" }),
+    btn("⏰&nbsp; Today's 5 minutes" + (get("last_day", 0) === today() ? " ✔" : ""), C.purple, "wide", function () { startQuiz("today", 0); }),
+    el("div", { "class": "sub", style: "margin-top:16px", text: "Or pick a table to practise" }),
     grid,
     btn("🎲&nbsp; Mixed: all tables", C.blue, "wide", function () { startQuiz("mixed", 0); }),
     btn("🧠&nbsp; Tricky ones (" + tricky().length + ")", C.red, "wide", function () { startQuiz("tricky", 0); }),
     el("div", { "class": "grid2" }, [
-      btn("📖 Learn", C.green, "wide", function () { showLearn(get("last_learn", 2)); }),
-      btn("🏆 Stickers", C.pink, "wide", showStickers)
+      btn("📖 Learn", C.green, "wide", function () { showLearn(get("last_learn", 1)); }),
+      btn("🗺️ Facts map", C.orange, "wide", showMap)
     ]),
+    btn("🏆&nbsp; My stickers", C.pink, "wide", showStickers),
     el("div", { "class": "sub", style: "margin-top:18px", text: "How do you want to answer?" }),
     el("div", { "class": "grid2" }, [
       btn("Pick an answer", typeMode ? C.grey : C.orange, "toggle", function () { set("type_mode", false); showHome(); }),
@@ -369,35 +408,373 @@ function showStickers() {
   if (n === MAX) FX.big(["👑", "⭐"]);
 }
 
-// ---------- learn ----------
-var cover = false;
+// ---------- fact memory (Leitner boxes, shared by Learn, Today and the map) ----------
+var INTERVALS = [0, 1, 2, 4, 7, 14];
+var EASY_ORDER = [1, 10, 2, 5, 11, 4, 3, 9, 6, 8, 7, 12];
+function today() { var d = new Date(); return Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 86400000); }
+function fk(a, b) { return Math.min(a, b) + "_" + Math.max(a, b); }
+function box(a, b) { return get("b_" + fk(a, b), 0); }
+function seen(a, b) { return get("s_" + fk(a, b), false); }
+function due(a, b) { return get("d_" + fk(a, b), 0); }
+function setBox(a, b, n) {
+  n = Math.max(0, Math.min(5, n));
+  store["b_" + fk(a, b)] = n; store["s_" + fk(a, b)] = true;
+  store["d_" + fk(a, b)] = today() + INTERVALS[n];
+  save();
+}
+function boxResult(a, b, ok) {
+  if (ok) { if (!seen(a, b) || due(a, b) <= today()) setBox(a, b, box(a, b) + 1); }
+  else setBox(a, b, box(a, b) >= 3 ? 1 : 0);
+}
+function masteredCount() { var n = 0; for (var a = 1; a <= MAX; a++) for (var b = a; b <= MAX; b++) if (box(a, b) >= 4) n++; return n; }
+function markPlayedToday() {
+  var d = today(), last = get("last_day", 0);
+  if (last === d) return;
+  set("day_streak", last === d - 1 ? get("day_streak", 0) + 1 : 1);
+  set("last_day", d);
+}
+function dayStreak() { var last = get("last_day", 0); return last >= today() - 1 ? get("day_streak", 0) : 0; }
+
+// ---------- learn: path per table ----------
+var OBJ = ["🍎", "🍓", "🍊", "🍪", "⭐", "🌸", "🐞", "🍩", "🎈", "🐟", "🍇", "🧁"];
+var STEPS = [["👀", "See it", "Groups you can count"], ["🐸", "Hop it", "Count along with the frog"],
+             ["💡", "Trick", "A secret shortcut"], ["🃏", "Flip cards", "Remember a few at a time"]];
+function stepDone(t, s) { return !!get("ls_" + t + "_" + s, false); }
+function setStepDone(t, s) { set("ls_" + t + "_" + s, true); }
+function topBar(back) {
+  return el("div", { "class": "top" }, [btn("← " + (back ? "Back" : "Home"), C.grey, "home", back || showHome), el("div", { style: "flex:1" }), musicBtn()]);
+}
 function showLearn(t) {
   set("last_learn", t);
   var sel = el("div", { "class": "learnsel" });
-  for (var i = 1; i <= MAX; i++) (function (n) {
-    sel.appendChild(btn(X + n, n === t ? TC[n - 1] : C.grey, "", function () { showLearn(n); }));
-  })(i);
+  EASY_ORDER.forEach(function (n) {
+    sel.appendChild(btn(X + n + (stepDone(n, 3) ? "<br><span style='font-size:12px'>✔</span>" : ""), n === t ? TC[n - 1] : C.grey, "", function () { showLearn(n); }));
+  });
+  var steps = el("div", {});
+  STEPS.forEach(function (s, i) {
+    var done = stepDone(t, i);
+    steps.appendChild(el("button", { "class": "step", style: "background:" + TC[t - 1], onclick: function () { Snd.tap(); [learnSee, learnHop, learnTrick, learnFlip][i](t); } }, [
+      el("span", { "class": "num", text: String(i + 1) }),
+      el("span", { "class": "ico", text: s[0] }),
+      el("span", { "class": "txt", html: s[1] + "<small>" + s[2] + "</small>" }),
+      el("span", { "class": "tick", text: done ? "✔" : "" })
+    ]));
+  });
+  show([
+    topBar(),
+    el("div", { "class": "center", style: "font-weight:800;font-size:14px;margin:2px 0", text: "Easiest first: start on the left and work right" }),
+    sel,
+    el("h1", { style: "font-size:30px", text: "Learn the " + t + " times table" }),
+    steps,
+    el("div", { "class": "row2", style: "margin-top:12px" }, [
+      btn("📋 Whole table", C.orange, "", function () { learnSheet(t); }),
+      btn("🎯 Quiz " + X + t, C.green, "", function () { showTableMenu(t); })
+    ])
+  ], "learn");
+}
+
+// Step 1: See it — b groups of t objects, counted up row by row
+function learnSee(t, b0) {
+  var b = b0 || 1;
+  var stage = el("div", { "class": "card", style: "margin:8px 0;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center" });
+  var title = el("div", { "class": "question", style: "width:100%;font-size:44px;padding:8px" });
+  var caption = el("div", { "class": "center", style: "font-weight:900;font-size:20px;margin:6px 0" });
+  var prev = btn("◀", C.grey, "", function () { if (b > 1) { b--; draw(); } });
+  var nxt = btn("▶", TC[t - 1], "", function () { if (b < MAX) { b++; draw(); } else { setStepDone(t, 0); learnHop(t); } });
+  var anim = null;
+  function draw() {
+    clearInterval(anim);
+    title.textContent = b + " " + X + " " + t + " = ?";
+    title.style.color = C.purple;
+    caption.textContent = b + (b === 1 ? " group" : " groups") + " of " + t;
+    stage.innerHTML = "";
+    var size = Math.max(14, Math.min(34, Math.floor((Math.min(innerWidth, 560) - 130) / t)));
+    var rows = [];
+    for (var r = 0; r < b; r++) {
+      var row = el("div", { "class": "objrow", style: "font-size:" + size + "px;opacity:0" }, [
+        el("span", { text: new Array(t + 1).join(OBJ[t - 1]) }),
+        el("b", { style: "font-size:18px;color:" + TC[t - 1], text: "" })
+      ]);
+      rows.push(row); stage.appendChild(row);
+    }
+    var i = 0;
+    anim = setInterval(function () {
+      if (screen !== "see") { clearInterval(anim); return; }
+      if (i < rows.length) {
+        rows[i].style.opacity = 1; rows[i].classList.add("pop");
+        rows[i].lastChild.textContent = String((i + 1) * t);
+        Snd.blip(i); i++;
+      } else {
+        clearInterval(anim);
+        title.textContent = b + " " + X + " " + t + " = " + (b * t);
+        title.style.color = C.green; title.classList.remove("pop"); void title.offsetWidth; title.classList.add("pop");
+        Snd.correct(0);
+      }
+    }, Math.max(180, 450 - b * 20));
+    nxt.innerHTML = b < MAX ? "▶" : "Next step ➜";
+  }
+  show([topBar(function () { showLearn(t); }), el("div", { "class": "heading", style: "color:" + TC[t - 1], text: "👀 See it: the " + t + " times table" }),
+        title, caption, stage, el("div", { "class": "row2" }, [prev, nxt])], "see");
+  draw();
+}
+
+// Step 2: Hop it — frog skip-counts on stepping stones, then the child finds the next stone
+function learnHop(t) {
+  var pos = 0, phase = 1;
+  var stones = el("div", { "class": "stones" });
+  var say = el("div", { "class": "bubble", text: "Tap Hop! to count in " + t + "s" });
+  var area = el("div", { style: "min-height:150px" });
+  var cells = [];
+  for (var i = 0; i <= MAX; i++) { var s = el("div", { "class": "stone" }); cells.push(s); stones.appendChild(s); }
+  function render() {
+    cells.forEach(function (c, i) {
+      var shown = i <= pos;
+      c.className = "stone" + (i === pos ? " here" : "") + (shown ? " done" : "");
+      c.innerHTML = i === pos ? "<span class='frog'>🐸</span>" : (shown ? String(i * t) : (phase === 1 ? "" : "?"));
+      c.style.background = shown ? TC[t - 1] : "";
+    });
+  }
+  function hopTo(n) {
+    pos = n; render(); Snd.blip(n);
+    var c = cells[n].querySelector(".frog"); if (c) c.classList.add("hop");
+    say.textContent = n + " " + X + " " + t + " = " + (n * t);
+  }
+  function phase1() {
+    area.innerHTML = "";
+    var b = btn("🐸 Hop!", TC[t - 1], "wide", function () {
+      if (pos < MAX) { hopTo(pos + 1); }
+      if (pos === MAX) {
+        Snd.cheer(); FX.small(stones);
+        say.textContent = "You counted all the way to " + (MAX * t) + "! Now it's your turn.";
+        area.innerHTML = "";
+        area.appendChild(btn("Your turn! ➜", C.purple, "wide", function () { phase = 2; pos = 0; render(); phase2(); }));
+      }
+    }, true);
+    area.appendChild(b);
+  }
+  function phase2() {
+    area.innerHTML = "";
+    if (pos === MAX) {
+      setStepDone(t, 1); Snd.fanfare(); FX.big(["🐸", "⭐"]);
+      say.textContent = "Brilliant! The frog made it across! 🎉";
+      area.appendChild(btn("Next step: Trick ➜", C.green, "wide", function () { learnTrick(t); }));
+      return;
+    }
+    var nextVal = (pos + 1) * t;
+    say.textContent = "Where does the frog land next?  " + (pos * t) + " + " + t + " = ?";
+    var opts = [nextVal];
+    [nextVal + 1, nextVal - 1, nextVal + t, nextVal - 2, nextVal + 2].forEach(function (v) { if (v > pos * t && opts.indexOf(v) < 0 && opts.length < 3) opts.push(v); });
+    shuffle(opts);
+    var g = el("div", { "class": "grid3" });
+    opts.forEach(function (v, i) {
+      var bt = btn(String(v), CHOICE_COLS[i], "", function () {
+        if (v === nextVal) { Snd.correct(0); hopTo(pos + 1); setTimeout(phase2, 700); area.innerHTML = ""; }
+        else { Snd.wrong(); bt.style.opacity = ".4"; say.textContent = "Not that one. Count on " + t + " more from " + (pos * t) + "."; }
+      }, true);
+      bt.style.height = "84px"; bt.style.fontSize = "34px";
+      g.appendChild(bt);
+    });
+    area.appendChild(g);
+  }
+  show([topBar(function () { showLearn(t); }), el("div", { "class": "heading", style: "color:" + TC[t - 1], text: "🐸 Hop it: count in " + t + "s" }),
+        stones, el("div", { "class": "mascot" }, [el("div", { "class": "owl", text: "🦉" }), say]), area], "hop");
+  render(); phase1();
+}
+
+// Step 3: Trick — a shortcut for each table, with worked examples
+var TRICKS = {
+  1: ["Any number times 1 stays the same!", function (b) { return b + " " + X + " 1 is just " + b + "."; }],
+  2: ["Times 2 means DOUBLE it. Answers are always even.", function (b) { return "Double " + b + " is " + (2 * b) + ", so " + b + " " + X + " 2 = " + (2 * b) + "."; }],
+  3: ["Count in 3s. The digits of the answer add up to 3, 6 or 9!", function (b) { var a = 3 * b, s = String(a).split("").reduce(function (x, y) { return x + +y; }, 0); return b + " " + X + " 3 = " + a + (a > 9 ? "   (" + String(a).split("").join(" + ") + " = " + s + ")" : "") + "."; }],
+  4: ["Double it, then double again!", function (b) { return b + " doubled is " + (2 * b) + ", doubled again is " + (4 * b) + ". So " + b + " " + X + " 4 = " + (4 * b) + "."; }],
+  5: ["Answers always end in 5 or 0. It's half of times 10!", function (b) { return b + " " + X + " 10 = " + (10 * b) + ", half of that is " + (5 * b) + ". So " + b + " " + X + " 5 = " + (5 * b) + "."; }],
+  6: ["Do times 5, then add one more group.", function (b) { return b + " " + X + " 5 = " + (5 * b) + ", plus " + b + " more = " + (6 * b) + ". So " + b + " " + X + " 6 = " + (6 * b) + "."; }],
+  7: ["Use facts you already know! 3 " + X + " 7 is the same as 7 " + X + " 3. And 56 = 7 " + X + " 8 (5, 6, 7, 8!).", function (b) { return b + " " + X + " 5 = " + (5 * b) + ", plus " + b + " " + X + " 2 = " + (2 * b) + ". Together " + (7 * b) + ". So " + b + " " + X + " 7 = " + (7 * b) + "."; }],
+  8: ["Double, double, double!", function (b) { return b + " → " + (2 * b) + " → " + (4 * b) + " → " + (8 * b) + ". So " + b + " " + X + " 8 = " + (8 * b) + "."; }],
+  9: ["Finger trick! Hold up 10 fingers and fold down finger number " + "N. Fingers on the left are tens, fingers on the right are ones.", function (b) { if (b > 10) return b + " " + X + " 9: do " + b + " " + X + " 10 = " + (10 * b) + ", take away " + b + " = " + (9 * b) + "."; return "Fold finger " + b + ": " + (b - 1) + " on the left, " + (10 - b) + " on the right → " + (9 * b) + "."; }],
+  10: ["Just put a 0 on the end!", function (b) { return b + " with a 0 on the end is " + (10 * b) + "."; }],
+  11: ["Up to 9, just write the number twice!", function (b) { if (b < 10) return b + " " + X + " 11 = " + b + "" + b + "."; return b + " " + X + " 10 = " + (10 * b) + ", plus " + b + " = " + (11 * b) + "."; }],
+  12: ["Do times 10, then add times 2.", function (b) { return b + " " + X + " 10 = " + (10 * b) + ", plus " + b + " " + X + " 2 = " + (2 * b) + ". Together " + (12 * b) + "."; }]
+};
+function fingers(n) {
+  var wrap = el("div", { "class": "fingers" });
+  for (var i = 1; i <= 10; i++) {
+    var f = el("div", { "class": "finger" + (i === n ? " down" : "") });
+    f.style.background = i === n ? "#ccc" : (i < n ? "#ff9f1c" : "#4f8cff");
+    wrap.appendChild(f);
+    if (i === 5) wrap.appendChild(el("div", { style: "width:14px" }));
+  }
+  return wrap;
+}
+function learnTrick(t) {
+  var tr = TRICKS[t];
+  var examples = [2, 3, 4, 6, 7, 8, 9]; if (t === 11 || t === 9) examples = [2, 3, 4, 6, 7, 8, 9];
+  var idx = 0;
+  var ex = el("div", { "class": "fact", style: "font-size:22px;padding:14px;line-height:1.4" });
+  var vis = el("div", {});
+  var exampleList = shuffle(examples.slice()).slice(0, 4);
+  function showEx() {
+    var b = exampleList[idx];
+    ex.textContent = tr[1](b); ex.classList.remove("pop"); void ex.offsetWidth; ex.classList.add("pop");
+    vis.innerHTML = "";
+    if (t === 9 && b <= 10) vis.appendChild(fingers(b));
+    Snd.blip(idx);
+  }
+  var more = btn("Another example ➜", TC[t - 1], "wide", function () {
+    idx++;
+    if (idx < exampleList.length) showEx();
+    else { setStepDone(t, 2); Snd.cheer(); learnFlip(t); }
+  }, true);
+  show([topBar(function () { showLearn(t); }), el("div", { "class": "heading", style: "color:" + TC[t - 1], text: "💡 Trick for the " + t + " times table" }),
+        el("div", { "class": "card", style: "margin:8px 0" }, [el("div", { "class": "center bounce", style: "font-size:56px", text: "💡" }),
+          el("div", { "class": "center", style: "font-weight:900;font-size:22px;line-height:1.35", text: tr[0] })]),
+        el("div", { "class": "center", style: "font-weight:800;margin-top:6px", text: "Let's see it work:" }),
+        ex, vis, more], "trick");
+  showEx();
+  more.addEventListener("click", function () { if (idx === exampleList.length - 1) more.innerHTML = "Next step: Flip cards ➜"; });
+}
+
+// Step 4: Flip cards — 3 new facts at a time, mixed with known ones (incremental rehearsal)
+function learnFlip(t) {
+  var all = EASY_ORDER.filter(function (b) { return true; });
+  var fresh = all.filter(function (b) { return box(b, t) < 2; }).slice(0, 3);
+  var known = shuffle(all.filter(function (b) { return box(b, t) >= 2; })).slice(0, 4);
+  if (!fresh.length) fresh = shuffle(all.slice()).slice(0, 3);
+  var deck = [];
+  fresh.forEach(function (n, i) {
+    deck.push(n);
+    if (known[i]) deck.push(known[i]);
+    if (i > 0) deck.push(fresh[i - 1]);
+    deck.push(n);
+  });
+  if (known[3]) deck.push(known[3]);
+  fresh.forEach(function (n) { deck.push(n); });
+  for (var i = 1; i < deck.length; i++) if (deck[i] === deck[i - 1]) { var j = deck.splice(i, 1)[0]; deck.push(j); }
+  var total = deck.length, done = 0, knewFirst = {};
+  var card = el("div", { "class": "flip" });
+  var inner = el("div", { "class": "flip-inner" });
+  var front = el("div", { "class": "face front" }), back = el("div", { "class": "face back" });
+  inner.appendChild(front); inner.appendChild(back); card.appendChild(inner);
+  var prog = el("div", { "class": "center", style: "font-weight:900;font-size:18px" });
+  var hint = el("div", { "class": "center", style: "font-weight:800;min-height:26px", text: "Say the answer out loud, then tap the card" });
+  var btns = el("div", { "class": "row2 hidden" });
+  var cur = null;
+  function deal() {
+    if (!deck.length) { finish(); return; }
+    cur = deck.shift();
+    inner.classList.remove("flipped");
+    front.innerHTML = cur + " " + X + " " + t + "<small>" + (fresh.indexOf(cur) >= 0 ? "✨ new" : "") + "</small>";
+    setTimeout(function () { back.textContent = cur + " " + X + " " + t + " = " + (cur * t); }, 250);
+    btns.classList.add("hidden");
+    hint.textContent = "Say the answer out loud, then tap the card";
+    prog.textContent = "Card " + (done + 1) + " of " + total;
+  }
+  card.addEventListener("click", function () {
+    if (inner.classList.contains("flipped")) return;
+    inner.classList.add("flipped"); Snd.tap();
+    btns.classList.remove("hidden"); hint.textContent = "Did you know it?";
+  });
+  function answer(ok) {
+    done++;
+    if (knewFirst[cur] === undefined) knewFirst[cur] = ok;
+    if (ok) { Snd.correct(0); FX.small(card); }
+    else { Snd.wrong(); deck.splice(Math.min(2, deck.length), 0, cur); total++; }
+    deal();
+  }
+  btns.appendChild(btn("🤔 Not yet", C.orange, "", function () { answer(false); }, true));
+  btns.appendChild(btn("😊 I knew it!", C.green, "", function () { answer(true); }, true));
+  function finish() {
+    fresh.forEach(function (n) { if (box(n, t) < 2) setBox(n, t, knewFirst[n] ? 2 : 1); });
+    known.forEach(function (n) { boxResult(n, t, knewFirst[n] !== false); });
+    setStepDone(t, 3); markPlayedToday();
+    Snd.fanfare(); FX.big(["🃏", "⭐"]);
+    var left = all.filter(function (b) { return box(b, t) < 2; }).length;
+    show([topBar(function () { showLearn(t); }),
+      el("h1", { style: "margin-top:20px", text: "Great practice! 🎉" }),
+      el("div", { "class": "center", style: "font-size:22px;font-weight:900;margin:10px 0", text: "You practised: " + fresh.map(function (n) { return n + " " + X + " " + t; }).join(", ") }),
+      el("div", { "class": "center", style: "font-weight:800", text: left ? left + " more facts in this table to learn. Come back for the next 3!" : "You've practised every fact in this table! Try the quiz to win the sticker." }),
+      left ? btn("🃏 Next 3 cards", TC[t - 1], "wide", function () { learnFlip(t); }) : null,
+      btn("🎯 Quiz " + X + t + " (win the " + STICKERS[t - 1][1] + ")", C.green, "wide", function () { showTableMenu(t); }),
+      btn("Back to Learn", C.grey, "wide", function () { showLearn(t); })
+    ], "flipdone");
+  }
+  show([topBar(function () { showLearn(t); }), el("div", { "class": "heading", style: "color:" + TC[t - 1], text: "🃏 Flip cards: " + t + " times table" }),
+        prog, card, hint, btns], "flip");
+  deal();
+}
+
+// Whole table (old Learn screen) with hide-answers game
+var cover = false;
+function learnSheet(t) {
   var list = el("div", { "class": "learnlist" });
   for (var b = 1; b <= MAX; b++) (function (b) {
     var ans = t * b;
     var a = el("div", { "class": "a", style: "color:" + (cover ? C.grey : TC[t - 1]), text: cover ? "?" : String(ans) });
-    var row = el("div", { "class": "lrow", onclick: function () {
+    list.appendChild(el("div", { "class": "lrow", onclick: function () {
       if (a.textContent === "?") { a.textContent = ans; a.style.color = TC[t - 1]; a.classList.add("pop"); Snd.tap(); }
       else if (cover) { a.textContent = "?"; a.style.color = C.grey; }
-    } }, [el("div", { "class": "q", text: b + " " + X + " " + t + " =" }), a]);
-    list.appendChild(row);
+    } }, [el("div", { "class": "q", text: b + " " + X + " " + t + " =" }), a]));
   })(b);
-  show([
-    el("div", { "class": "top" }, [btn("← Home", C.grey, "home", showHome), el("div", { style: "flex:1" }), musicBtn()]),
-    sel,
+  show([topBar(function () { showLearn(t); }),
     el("div", { "class": "heading", style: "font-size:26px;color:" + TC[t - 1], text: "The " + t + " times table" }),
-    el("div", { "class": "center", style: "font-weight:700", text: cover ? "Say the answer, then tap to check!" : "Read it out loud a few times" }),
+    el("div", { "class": "center", style: "font-weight:700", text: cover ? "Say the answer, then tap to check!" : "Tap Hide answers to test yourself" }),
     list,
     el("div", { "class": "row2" }, [
-      btn(cover ? "Show answers" : "Hide answers", C.orange, "", function () { cover = !cover; showLearn(t); }),
-      btn("Practise " + X + t, C.green, "", function () { showTableMenu(t); })
+      btn(cover ? "Show answers" : "Hide answers", C.orange, "", function () { cover = !cover; learnSheet(t); }),
+      btn("🎯 Quiz " + X + t, C.green, "", function () { showTableMenu(t); })
     ])
-  ], "learn");
+  ], "sheet");
+}
+
+// ---------- today's 5 minutes ----------
+function todayQueue() {
+  var d = today(), dueList = [], fresh = [];
+  for (var a = 1; a <= MAX; a++) for (var b = a; b <= MAX; b++) {
+    if (seen(a, b) && due(a, b) <= d && box(a, b) < 5) dueList.push([a, b, box(a, b)]);
+  }
+  dueList.sort(function (x, y) { return x[2] - y[2] || Math.random() - 0.5; });
+  EASY_ORDER.forEach(function (t) { for (var b = 1; b <= MAX; b++) if (!seen(b, t) && fresh.length < 12) fresh.push([b, t, 0]); });
+  var q = dueList.slice(0, 10).map(function (f) { return Math.random() < 0.5 ? [f[0], f[1], 0] : [f[1], f[0], 0]; });
+  var seenKeys = {};
+  q.forEach(function (f) { seenKeys[fk(f[0], f[1])] = 1; });
+  for (var i = 0; q.length < 10 && i < fresh.length; i++) {
+    var k = fk(fresh[i][0], fresh[i][1]);
+    if (!seenKeys[k]) { seenKeys[k] = 1; q.push(fresh[i]); }
+  }
+  for (var j = 0; q.length < 10 && j < 50; j++) { var w = weighted(); if (!seenKeys[fk(w[0], w[1])]) { seenKeys[fk(w[0], w[1])] = 1; q.push(w); } }
+  return shuffle(q);
+}
+
+// ---------- facts map ----------
+function boxColour(n, s) { return !s ? "#fff" : ["#ffd8a8", "#ffe066", "#d8f5a2", "#8ce99a", "#40c057", "#fab005"][n]; }
+function showMap() {
+  var grid = el("div", { "class": "fmap" });
+  var info = el("div", { "class": "fact", style: "font-size:24px", text: "Tap a square" });
+  grid.appendChild(el("div", { "class": "fh", text: X }));
+  for (var c = 1; c <= MAX; c++) grid.appendChild(el("div", { "class": "fh", text: String(c) }));
+  for (var a = 1; a <= MAX; a++) {
+    grid.appendChild(el("div", { "class": "fh", text: String(a) }));
+    for (var b = 1; b <= MAX; b++) (function (a, b) {
+      var n = box(a, b), s = seen(a, b);
+      var cell = el("div", { "class": "fc", style: "background:" + boxColour(n, s), text: n >= 4 ? "★" : "", onclick: function () {
+        Snd.tap();
+        info.textContent = a + " " + X + " " + b + " = " + (a * b) + (a !== b ? "  (same as " + b + " " + X + " " + a + ")" : "") + "  " + (n >= 4 ? "⭐ mastered" : s ? "learning" : "not started");
+      } });
+      grid.appendChild(cell);
+    })(a, b);
+  }
+  var m = masteredCount();
+  show([topBar(),
+    el("h1", { text: "My Facts Map" }),
+    el("div", { "class": "center", style: "font-weight:900;font-size:20px", text: "⭐ " + m + " of 78 facts mastered" }),
+    el("div", { "class": "center", style: "font-weight:700;font-size:14px;margin:4px 0 8px", text: "3 × 7 and 7 × 3 are the same fact, so there are only 78 to learn!" }),
+    grid, info,
+    el("div", { "class": "legend" }, [
+      el("span", { html: "<i style='background:#fff'></i>Not started" }), el("span", { html: "<i style='background:#ffe066'></i>Learning" }),
+      el("span", { html: "<i style='background:#8ce99a'></i>Nearly there" }), el("span", { html: "<i style='background:#fab005'></i>Mastered" })
+    ]),
+    btn("⏰ Today's 5 minutes", C.purple, "wide", function () { startQuiz("today", 0); })
+  ], "map");
 }
 
 // ---------- quiz ----------
@@ -421,6 +798,8 @@ function startQuiz(mode, table, inOrder) {
     var bs = [1,2,3,4,5,6,7,8,9,10,11,12];
     if (!inOrder) shuffle(bs);
     bs.forEach(function (b) { queue.push([b, table, 0]); });
+  } else if (mode === "today") {
+    queue = todayQueue();
   } else if (mode === "mixed") {
     for (var j = 0; j < ROUND; j++) queue.push(weighted());
   } else {
@@ -458,7 +837,7 @@ function buildQuiz() {
   V.area = el("div", { style: "flex:1;display:flex;flex-direction:column" });
   V.next = btn("Next ➜", C.blue, "next hidden", next);
   var heading = Q.mode === "table" ? "The " + Q.table + " times table" + (Q.inOrder ? " (in order)" : " (mixed up)")
-              : Q.mode === "mixed" ? "Mixed tables" : "Tricky ones";
+              : Q.mode === "mixed" ? "Mixed tables" : Q.mode === "today" ? "⏰ Today's 5 minutes" : "Tricky ones";
   show([
     el("div", { "class": "top" }, [btn("← Home", C.grey, "home", showHome), V.prog, V.streak, musicBtn()]),
     el("div", { "class": "heading", style: "color:" + (Q.mode === "table" ? TC[Q.table - 1] : C.purple), text: heading }),
@@ -555,7 +934,7 @@ function submit(v, fromEl) {
   Q.answered = true;
   var a = Q.cur[0], b = Q.cur[1], ans = a * b, ok = v === ans, retry = Q.cur[2] === 1;
   var full = a + " " + X + " " + b + " = " + ans;
-  if (!retry) Q.results[Q.asked - 1] = ok;
+  if (!retry) { Q.results[Q.asked - 1] = ok; boxResult(a, b, ok); }
   if (ok) {
     if (!retry) Q.correct++;
     Q.streak++; Q.best = Math.max(Q.best, Q.streak);
@@ -592,6 +971,7 @@ function showResults() {
     if (stars > get("best_" + Q.table, 0)) { set("best_" + Q.table, stars); newBest = true; }
     if (perfect && !hasSticker(Q.table)) { set("sticker_" + Q.table, true); newSticker = true; }
   }
+  markPlayedToday();
   var msg = perfect ? "PERFECT! 🏆" : stars === 2 ? "Excellent work! 🎉" : stars === 1 ? "Good effort! 👍" : "Keep practising! 💪";
   var nodes = [
     el("h1", { style: "margin-top:16px;font-size:40px", text: msg }),
@@ -609,6 +989,7 @@ function showResults() {
   } else if (Q.mode === "table") {
     nodes.push(el("div", { "class": "center", style: "font-weight:800;margin-top:10px", text: "Get all " + n + " right first time to win the " + STICKERS[Q.table - 1][1] + " sticker " + STICKERS[Q.table - 1][0] }));
   }
+  if (Q.mode === "today") nodes.push(el("div", { "class": "center", style: "font-size:20px;font-weight:900;color:#2b8a3e;margin-top:8px", text: "⭐ " + masteredCount() + " of 78 facts mastered" + (dayStreak() > 1 ? "  ·  🔥 " + dayStreak() + " days in a row!" : "") }));
   if (Q.best >= 3) nodes.push(el("div", { "class": "center", style: "font-size:20px;font-weight:900;color:#ff7a00;margin-top:8px", text: "Best streak: 🔥 " + Q.best }));
   if (newBest && !perfect) nodes.push(el("div", { "class": "center", style: "font-size:20px;font-weight:900;color:" + C.green + ";margin-top:6px", text: "New best for the " + Q.table + " times table!" }));
   if (Q.missed.length) {
