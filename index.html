@@ -91,7 +91,7 @@
 <div id="app"></div>
 <script>
 "use strict";
-var VERSION = "2.1";
+var VERSION = "2.2";
 var MAX = 12, ROUND = 10;
 var C = { purple: "#7b5cff", green: "#34c759", red: "#ff5a5f", orange: "#ff9f1c", blue: "#4f8cff", grey: "#9e8fb2", pink: "#ff5fa2" };
 var TC = ["#ff6b6b","#ff5fa2","#c86bfa","#8f6bff","#5c7cfa","#38b6ff","#20c997","#40c057","#94d82d","#fcc419","#ff922b","#e8590c"];
@@ -343,7 +343,7 @@ function showTableMenu(t) {
       el("div", { "class": "big-stars", style: "font-size:40px", text: starStr(get("best_" + t, 0)) })
     ]),
     el("div", { "class": "sub", text: "How should the questions come?" }),
-    btn("🔢&nbsp; In order (" + t + X + "1, " + t + X + "2, ...)", TC[t - 1], "wide", function () { startQuiz("table", t, true); }),
+    btn("🔢&nbsp; In order (1" + X + t + ", 2" + X + t + ", ...)", TC[t - 1], "wide", function () { startQuiz("table", t, true); }),
     btn("🔀&nbsp; Mixed up", C.purple, "wide", function () { startQuiz("table", t, false); }),
     btn("📖&nbsp; Learn it first", C.green, "wide", function () { showLearn(t); })
   ], "menu");
@@ -384,7 +384,7 @@ function showLearn(t) {
     var row = el("div", { "class": "lrow", onclick: function () {
       if (a.textContent === "?") { a.textContent = ans; a.style.color = TC[t - 1]; a.classList.add("pop"); Snd.tap(); }
       else if (cover) { a.textContent = "?"; a.style.color = C.grey; }
-    } }, [el("div", { "class": "q", text: t + " " + X + " " + b + " =" }), a]);
+    } }, [el("div", { "class": "q", text: b + " " + X + " " + t + " =" }), a]);
     list.appendChild(row);
   })(b);
   show([
@@ -420,7 +420,7 @@ function startQuiz(mode, table, inOrder) {
   if (mode === "table") {
     var bs = [1,2,3,4,5,6,7,8,9,10,11,12];
     if (!inOrder) shuffle(bs);
-    bs.forEach(function (b) { queue.push([table, b, 0]); });
+    bs.forEach(function (b) { queue.push([b, table, 0]); });
   } else if (mode === "mixed") {
     for (var j = 0; j < ROUND; j++) queue.push(weighted());
   } else {
