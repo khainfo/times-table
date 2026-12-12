@@ -3,72 +3,105 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#fff8e1">
+<meta name="theme-color" content="#fff3d6">
 <title>Times Tables</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; background: #fff8e1; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #444; user-select: none; -webkit-user-select: none; }
-  #app { max-width: 560px; margin: 0 auto; min-height: 100%; display: flex; flex-direction: column; padding: 12px 12px calc(16px + env(safe-area-inset-bottom)); }
-  h1 { color: #7b1fa2; text-align: center; font-size: 34px; margin: 6px 0 2px; }
+  html, body { margin: 0; min-height: 100%; font-family: "Nunito", "Trebuchet MS", system-ui, -apple-system, Roboto, sans-serif; color: #4a3b5c; user-select: none; -webkit-user-select: none; }
+  body { background: linear-gradient(160deg, #fff3d6 0%, #ffe0ec 50%, #dff3ff 100%); background-attachment: fixed; overflow-x: hidden; }
+  #bubbles { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+  #bubbles span { position: absolute; bottom: -120px; border-radius: 50%; opacity: .35; animation: rise linear infinite; }
+  @keyframes rise { to { transform: translateY(-120vh) rotate(360deg); } }
+  #app { position: relative; z-index: 1; max-width: 560px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; padding: 12px 12px calc(16px + env(safe-area-inset-bottom)); }
+  #fx { position: fixed; inset: 0; pointer-events: none; z-index: 50; }
+  h1 { text-align: center; font-size: 36px; margin: 4px 0 0; font-weight: 900; letter-spacing: 1px;
+       background: linear-gradient(90deg, #ff5f6d, #ffb03b, #7b5cff); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .center { text-align: center; }
-  .sub { text-align: center; font-size: 17px; margin: 4px 0 10px; }
-  .stars-total { text-align: center; color: #ff9800; font-weight: 700; font-size: 18px; }
-  button { font: inherit; font-weight: 700; color: #fff; border: 0; border-radius: 18px; padding: 10px; cursor: pointer; transition: transform .08s; touch-action: manipulation; }
-  button:active { transform: scale(.96); }
-  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .sub { text-align: center; font-size: 17px; margin: 4px 0 10px; font-weight: 700; }
+  .pill { display: inline-block; background: #fff; border-radius: 999px; padding: 6px 14px; font-weight: 800; box-shadow: 0 3px 0 rgba(0,0,0,.08); }
+  .stats { display: flex; justify-content: center; gap: 8px; margin: 6px 0 4px; flex-wrap: wrap; }
+  button { font: inherit; font-weight: 800; color: #fff; border: 0; border-radius: 20px; padding: 10px; cursor: pointer; touch-action: manipulation;
+           box-shadow: 0 6px 0 rgba(0,0,0,.18); transition: transform .08s, box-shadow .08s; text-shadow: 0 2px 0 rgba(0,0,0,.15); }
+  button:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0,0,0,.18); }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
   .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-  .tbl { height: 96px; font-size: 26px; line-height: 1.15; }
-  .tbl small { display: block; font-size: 20px; letter-spacing: 2px; }
-  .wide { width: 100%; height: 70px; font-size: 22px; margin-top: 12px; }
+  .tbl { position: relative; height: 100px; font-size: 28px; line-height: 1.1; }
+  .tbl small { display: block; font-size: 19px; letter-spacing: 2px; margin-top: 4px; }
+  .tbl .badge { position: absolute; top: -10px; right: -6px; font-size: 30px; text-shadow: none; filter: drop-shadow(0 2px 2px rgba(0,0,0,.25)); }
+  .wide { width: 100%; height: 70px; font-size: 22px; margin-top: 14px; }
   .toggle { height: 58px; font-size: 18px; }
   .top { display: flex; align-items: center; gap: 8px; }
-  .top .home { background: #888; font-size: 16px; height: 46px; padding: 0 14px; }
-  .top .prog { flex: 1; text-align: center; font-weight: 700; font-size: 18px; }
-  .top .streak { width: 70px; text-align: right; color: #ff9800; font-weight: 700; font-size: 20px; }
-  .heading { text-align: center; color: #7b1fa2; font-weight: 700; font-size: 18px; margin: 6px 0; }
-  .question { background: #fff; border-radius: 24px; text-align: center; font-weight: 800; font-size: 60px; padding: 18px 8px; color: #7b1fa2; }
+  .top .home { background: #9e8fb2; font-size: 16px; height: 46px; padding: 0 14px; }
+  .top .prog { flex: 1; text-align: center; font-weight: 800; font-size: 18px; }
+  .top .streak { min-width: 60px; text-align: right; color: #ff7a00; font-weight: 900; font-size: 22px; }
+  .iconbtn { background: #fff; color: #333; width: 46px; height: 46px; padding: 0; font-size: 22px; border-radius: 50%; text-shadow: none; }
+  .dots { display: flex; justify-content: center; gap: 5px; margin: 8px 0 4px; flex-wrap: wrap; }
+  .dots i { width: 16px; height: 16px; border-radius: 50%; background: rgba(255,255,255,.9); box-shadow: inset 0 0 0 2px #d9cfe6; }
+  .dots i.ok { background: #34c759; box-shadow: none; }
+  .dots i.no { background: #ff5a5f; box-shadow: none; }
+  .dots i.now { box-shadow: inset 0 0 0 3px #7b5cff; transform: scale(1.2); }
+  .heading { text-align: center; font-weight: 900; font-size: 19px; margin: 4px 0; }
+  .question { background: #fff; border-radius: 28px; text-align: center; font-weight: 900; font-size: 62px; padding: 16px 8px; color: #7b5cff; box-shadow: 0 8px 0 rgba(123,92,255,.18); }
   .question.small { font-size: 46px; }
-  .feedback { min-height: 64px; text-align: center; font-weight: 700; font-size: 22px; padding: 8px 4px; }
-  .choices { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(90px, 1fr); gap: 12px; }
-  .choices button { font-size: 42px; background: #ff9800; }
-  .answerbox { background: #ffecb3; border-radius: 18px; text-align: center; font-size: 44px; font-weight: 800; padding: 6px; margin-bottom: 8px; color: #888; min-height: 68px; }
-  .keypad { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: minmax(58px, 1fr); gap: 8px; }
-  .keypad button { font-size: 30px; background: #2196f3; }
-  .next { width: 100%; height: 68px; font-size: 24px; background: #2196f3; margin-top: 10px; }
+  .mascot { display: flex; align-items: center; gap: 8px; min-height: 72px; margin: 8px 0; }
+  .mascot .owl { font-size: 50px; transition: transform .2s; }
+  .mascot .bubble { flex: 1; background: #fff; border-radius: 18px; padding: 10px 14px; font-weight: 800; font-size: 20px; position: relative; box-shadow: 0 4px 0 rgba(0,0,0,.06); }
+  .mascot .bubble:before { content: ""; position: absolute; left: -10px; top: 50%; margin-top: -10px; border: 10px solid transparent; border-right-color: #fff; border-left: 0; }
+  .choices { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(88px, 1fr); gap: 14px; padding-bottom: 6px; }
+  .choices button { font-size: 44px; }
+  .answerbox { background: #fff; border-radius: 20px; text-align: center; font-size: 44px; font-weight: 900; padding: 6px; margin-bottom: 10px; color: #aaa; min-height: 68px; box-shadow: inset 0 0 0 3px #e7defa; }
+  .keypad { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: minmax(56px, 1fr); gap: 10px; padding-bottom: 6px; }
+  .keypad button { font-size: 30px; }
+  .next { width: 100%; height: 68px; font-size: 24px; background: #4f8cff; margin-top: 12px; }
   .hidden { display: none !important; }
-  .learnsel { display: flex; overflow-x: auto; gap: 6px; padding-bottom: 6px; }
+  .learnsel { display: flex; overflow-x: auto; gap: 8px; padding: 4px 2px 10px; }
   .learnsel button { min-width: 62px; height: 54px; font-size: 20px; }
   .learnlist { flex: 1; overflow-y: auto; margin: 6px 0; }
-  .lrow { display: grid; grid-template-columns: 1.2fr 1fr; align-items: center; border-radius: 12px; padding: 7px 0; margin: 4px 0; font-size: 28px; font-weight: 800; }
-  .lrow:nth-child(odd) { background: #fff; }
-  .lrow:nth-child(even) { background: #ffecb3; }
+  .lrow { display: grid; grid-template-columns: 1.2fr 1fr; align-items: center; border-radius: 14px; padding: 7px 0; margin: 5px 0; font-size: 28px; font-weight: 900; background: rgba(255,255,255,.85); }
+  .lrow:nth-child(even) { background: rgba(255,255,255,.55); }
   .lrow .q { text-align: right; }
   .lrow .a { padding-left: 14px; }
-  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .row2 button { height: 60px; font-size: 18px; }
-  .big-stars { text-align: center; font-size: 64px; color: #ff9800; letter-spacing: 4px; }
-  .fact { background: #fff; border-radius: 12px; text-align: center; font-size: 28px; font-weight: 800; padding: 6px; margin: 4px 0; }
-  .pop { animation: pop .35s ease; }
-  @keyframes pop { 0% { transform: scale(.8); } 60% { transform: scale(1.08); } 100% { transform: scale(1); } }
+  .big-stars { text-align: center; font-size: 66px; color: #ffb300; letter-spacing: 4px; text-shadow: 0 4px 0 rgba(0,0,0,.1); }
+  .fact { background: #fff; border-radius: 14px; text-align: center; font-size: 28px; font-weight: 900; padding: 6px; margin: 5px 0; }
+  .card { background: rgba(255,255,255,.9); border-radius: 26px; padding: 18px; box-shadow: 0 8px 0 rgba(0,0,0,.06); }
+  .bigsticker { font-size: 110px; text-align: center; line-height: 1.1; }
+  .locked { filter: grayscale(1) brightness(1.3); opacity: .35; }
+  .stickers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 10px; }
+  .stk { background: rgba(255,255,255,.9); border-radius: 22px; text-align: center; padding: 10px 4px; box-shadow: 0 5px 0 rgba(0,0,0,.06); }
+  .stk .e { font-size: 52px; }
+  .stk .n { font-weight: 900; font-size: 15px; }
+  .pop { animation: pop .4s ease; }
+  @keyframes pop { 0% { transform: scale(.7); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
   .shake { animation: shake .4s ease; }
   @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }
-  .ver { text-align: center; color: #bbb; font-size: 12px; margin-top: 16px; }
+  .bounce { animation: bounce 1.2s ease infinite; }
+  @keyframes bounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+  .wiggle { animation: wiggle .6s ease; }
+  @keyframes wiggle { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-15deg); } 75% { transform: rotate(15deg); } }
+  .ver { text-align: center; color: #b9a9cc; font-size: 12px; margin-top: 16px; }
 </style>
 </head>
 <body>
+<div id="bubbles"></div>
+<canvas id="fx"></canvas>
 <div id="app"></div>
 <script>
 "use strict";
-var VERSION = "2.0";
+var VERSION = "2.1";
 var MAX = 12, ROUND = 10;
-var C = { purple: "#7b1fa2", green: "#2ea043", red: "#dc3545", orange: "#ff9800", blue: "#2196f3", grey: "#888" };
-var TC = ["#ef5350","#ec407a","#ab47bc","#7e57c2","#5c6bc0","#42a5f5","#26a69a","#66bb6a","#9ccc65","#ffa726","#ff7043","#8d6e63"];
-var PRAISE = ["Great job!","Awesome!","Super!","You got it!","Brilliant!","Well done!","Fantastic!","Yes! Correct!","Amazing!","Spot on!"];
+var C = { purple: "#7b5cff", green: "#34c759", red: "#ff5a5f", orange: "#ff9f1c", blue: "#4f8cff", grey: "#9e8fb2", pink: "#ff5fa2" };
+var TC = ["#ff6b6b","#ff5fa2","#c86bfa","#8f6bff","#5c7cfa","#38b6ff","#20c997","#40c057","#94d82d","#fcc419","#ff922b","#e8590c"];
+var STICKERS = [["🐶","Puppy"],["🐱","Kitty"],["🐰","Bunny"],["🐼","Panda"],["🦊","Fox"],["🐨","Koala"],
+                ["🐯","Tiger"],["🦁","Lion"],["🐵","Monkey"],["🐧","Penguin"],["🦄","Unicorn"],["🐲","Dragon"]];
+var PRAISE = ["Great job!","Awesome!","Super!","You got it!","Brilliant!","Well done!","Fantastic!","Yes! Correct!","Amazing!","Spot on!","You're a star!","Wow, clever!"];
+var COMFORT = ["Almost! Let's remember it.","Good try! Look again.","Oops! You'll get it next time.","No worries, keep going!"];
 var X = "×";
 
-// ---- storage ----
+// ---------- storage ----------
 var store = {};
 try { store = JSON.parse(localStorage.getItem("tt") || "{}"); } catch (e) { store = {}; }
 function save() { try { localStorage.setItem("tt", JSON.stringify(store)); } catch (e) {} }
@@ -77,6 +110,8 @@ function set(k, v) { store[k] = v; save(); }
 function key(a, b) { return "m_" + Math.min(a, b) + "_" + Math.max(a, b); }
 function miss(a, b) { return get(key(a, b), 0); }
 function record(a, b, ok) { var m = miss(a, b); set(key(a, b), ok ? Math.max(0, m - 1) : Math.min(5, m + 2)); }
+function hasSticker(t) { return !!get("sticker_" + t, false); }
+function stickerCount() { var n = 0; for (var t = 1; t <= MAX; t++) if (hasSticker(t)) n++; return n; }
 function tricky() {
   var l = [];
   for (var a = 1; a <= MAX; a++) for (var b = a; b <= MAX; b++) if (miss(a, b) > 0) l.push([a, b, miss(a, b)]);
@@ -85,26 +120,147 @@ function tricky() {
 }
 function starStr(n) { var s = ""; for (var i = 0; i < 3; i++) s += i < n ? "★" : "☆"; return s; }
 function rnd(n) { return Math.floor(Math.random() * n); }
+function pickOne(a) { return a[rnd(a.length)]; }
 function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = rnd(i + 1), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 
-// ---- sound ----
-var actx = null;
-function beep(good) {
+// ---------- sound ----------
+var Snd = (function () {
+  var ctx = null, master = null, musicGain = null, sfxGain = null, timer = null, nextTime = 0, step = 0;
+  function init() {
+    if (ctx) return true;
+    try {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      master = ctx.createGain(); master.gain.value = 0.9; master.connect(ctx.destination);
+      musicGain = ctx.createGain(); musicGain.gain.value = 0.0; musicGain.connect(master);
+      sfxGain = ctx.createGain(); sfxGain.gain.value = 0.5; sfxGain.connect(master);
+      return true;
+    } catch (e) { return false; }
+  }
+  function note(freq, start, dur, vol, type, dest) {
+    var o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type || "sine"; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, start);
+    g.gain.exponentialRampToValueAtTime(vol, start + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+    o.connect(g); g.connect(dest || sfxGain);
+    o.start(start); o.stop(start + dur + 0.05);
+  }
+  function hz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+  // gentle lullaby-style loop: C  Am  F  G
+  var CHORDS = [[48, 55, 64], [45, 52, 60], [41, 48, 57], [43, 50, 59]];
+  var MELODY = [72, 76, 79, 76, 72, 74, 76, 79,  69, 72, 76, 72, 69, 71, 72, 76,
+                65, 69, 72, 69, 65, 67, 69, 72,  67, 71, 74, 71, 67, 69, 71, 74];
+  var BEAT = 0.42;
+  function schedule() {
+    while (nextTime < ctx.currentTime + 0.6) {
+      var bar = Math.floor(step / 8) % 4, pos = step % 8;
+      if (pos === 0) CHORDS[bar].forEach(function (m) { note(hz(m), nextTime, BEAT * 8, 0.05, "sine", musicGain); });
+      if (pos % 2 === 0 || Math.random() < 0.4) note(hz(MELODY[step % 32]), nextTime, BEAT * 2.2, 0.07, "triangle", musicGain);
+      nextTime += BEAT; step++;
+    }
+  }
+  function musicOn() { return get("music", true); }
+  function startMusic() {
+    if (!musicOn() || !init()) return;
+    if (ctx.state === "suspended") ctx.resume();
+    if (timer) return;
+    nextTime = ctx.currentTime + 0.1;
+    musicGain.gain.cancelScheduledValues(ctx.currentTime);
+    musicGain.gain.setValueAtTime(0.0001, ctx.currentTime);
+    musicGain.gain.exponentialRampToValueAtTime(0.5, ctx.currentTime + 2);
+    timer = setInterval(schedule, 150); schedule();
+  }
+  function stopMusic() {
+    if (!timer) return;
+    clearInterval(timer); timer = null;
+    musicGain.gain.cancelScheduledValues(ctx.currentTime);
+    musicGain.gain.setValueAtTime(0.0001, ctx.currentTime);
+  }
+  function ready() { if (!init()) return false; if (ctx.state === "suspended") ctx.resume(); return true; }
+  return {
+    unlock: function () { if (ready()) startMusic(); },
+    toggleMusic: function () { set("music", !musicOn()); if (musicOn()) startMusic(); else stopMusic(); return musicOn(); },
+    musicOn: musicOn,
+    pause: function () { if (ctx && ctx.state === "running") ctx.suspend(); },
+    resume: function () { if (ctx && ctx.state === "suspended") ctx.resume(); },
+    tap: function () { if (!ready()) return; note(hz(84), ctx.currentTime, 0.06, 0.08, "sine"); },
+    correct: function (streak) {
+      if (!ready()) return; var t = ctx.currentTime;
+      var seq = [72, 76, 79, 84]; if (streak >= 3) seq = [72, 76, 79, 84, 88, 91];
+      seq.forEach(function (m, i) { note(hz(m), t + i * 0.07, 0.35, 0.22, "sine"); note(hz(m + 12), t + i * 0.07, 0.2, 0.05, "triangle"); });
+      for (var i = 0; i < 5; i++) note(hz(96 + rnd(8)), t + 0.3 + i * 0.05, 0.12, 0.04, "sine"); // sparkle
+    },
+    wrong: function () {
+      if (!ready()) return; var t = ctx.currentTime;
+      note(hz(64), t, 0.25, 0.12, "sine"); note(hz(60), t + 0.18, 0.4, 0.12, "sine");
+    },
+    fanfare: function () {
+      if (!ready()) return; var t = ctx.currentTime;
+      [60, 64, 67, 72, 67, 72, 76, 79].forEach(function (m, i) { note(hz(m), t + i * 0.13, 0.3, 0.2, "triangle"); });
+      [72, 76, 79, 84].forEach(function (m) { note(hz(m), t + 1.1, 1.4, 0.12, "sine"); });
+    },
+    cheer: function () {
+      if (!ready()) return; var t = ctx.currentTime;
+      [67, 72, 76].forEach(function (m, i) { note(hz(m), t + i * 0.1, 0.4, 0.18, "triangle"); });
+    }
+  };
+})();
+document.addEventListener("pointerdown", function () { Snd.unlock(); }, { once: false, passive: true });
+document.addEventListener("visibilitychange", function () { if (document.hidden) Snd.pause(); else Snd.resume(); });
+
+function speak(text) {
   try {
-    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
-    var notes = good ? [660, 880] : [300, 220];
-    notes.forEach(function (f, i) {
-      var o = actx.createOscillator(), g = actx.createGain();
-      o.type = good ? "sine" : "square"; o.frequency.value = f;
-      var t = actx.currentTime + i * 0.12;
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(good ? 0.3 : 0.12, t + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
-      o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + 0.2);
-    });
+    if (!get("voice", true) || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+    var u = new SpeechSynthesisUtterance(text); u.rate = 1.05; u.pitch = 1.3; u.volume = 0.9;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
   } catch (e) {}
 }
 
-// ---- tiny DOM helper ----
+// ---------- confetti ----------
+var FX = (function () {
+  var cv = document.getElementById("fx"), cx = cv.getContext("2d"), parts = [], running = false;
+  var COLS = ["#ff6b6b", "#ffd43b", "#69db7c", "#4dabf7", "#da77f2", "#ff922b"];
+  function resize() { cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio; }
+  addEventListener("resize", resize); resize();
+  function loop() {
+    cx.clearRect(0, 0, cv.width, cv.height);
+    var d = devicePixelRatio;
+    parts = parts.filter(function (p) { return p.life > 0 && p.y < innerHeight + 40; });
+    parts.forEach(function (p) {
+      p.vy += 0.25; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.r += p.vr; p.life--;
+      cx.save(); cx.translate(p.x * d, p.y * d); cx.rotate(p.r);
+      if (p.emoji) { cx.font = (28 * d) + "px sans-serif"; cx.fillText(p.emoji, -14 * d, 10 * d); }
+      else { cx.fillStyle = p.c; cx.fillRect(-5 * d, -3 * d, 10 * d, 6 * d); }
+      cx.restore();
+    });
+    if (parts.length) requestAnimationFrame(loop); else { running = false; cx.clearRect(0, 0, cv.width, cv.height); }
+  }
+  function burst(x, y, n, spread, emojis) {
+    for (var i = 0; i < n; i++) {
+      var a = Math.random() * Math.PI * 2, s = 3 + Math.random() * spread;
+      parts.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 5, r: Math.random() * 6, vr: (Math.random() - .5) * .3,
+                   c: pickOne(COLS), life: 90 + rnd(60), emoji: emojis && Math.random() < .35 ? pickOne(emojis) : null });
+    }
+    if (!running) { running = true; requestAnimationFrame(loop); }
+  }
+  return {
+    small: function (elm) { var r = elm ? elm.getBoundingClientRect() : { left: innerWidth / 2, top: innerHeight / 3, width: 0, height: 0 }; burst(r.left + r.width / 2, r.top + r.height / 2, 28, 5); },
+    big: function (emojis) { for (var i = 0; i < 4; i++) (function (i) { setTimeout(function () { burst(innerWidth * (0.2 + 0.2 * i), innerHeight * 0.35, 50, 8, emojis); }, i * 250); })(i); }
+  };
+})();
+
+// floating bubbles in the background
+(function () {
+  var box = document.getElementById("bubbles"), cols = ["#ffd43b", "#ff8fab", "#74c0fc", "#b197fc", "#8ce99a"];
+  for (var i = 0; i < 12; i++) {
+    var s = document.createElement("span"), size = 30 + rnd(70);
+    s.style.cssText = "left:" + rnd(100) + "%;width:" + size + "px;height:" + size + "px;background:" + pickOne(cols) +
+      ";animation-duration:" + (14 + rnd(16)) + "s;animation-delay:-" + rnd(20) + "s";
+    box.appendChild(s);
+  }
+})();
+
+// ---------- tiny DOM helper ----------
 function el(tag, attrs, kids) {
   var e = document.createElement(tag);
   if (attrs) for (var k in attrs) {
@@ -117,10 +273,12 @@ function el(tag, attrs, kids) {
   (kids || []).forEach(function (c) { if (c != null) e.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
   return e;
 }
-function btn(label, colour, cls, fn) { return el("button", { "class": cls || "", style: "background:" + colour, onclick: fn, html: label }); }
+function btn(label, colour, cls, fn, silent) {
+  return el("button", { "class": cls || "", style: "background:" + colour, html: label,
+    onclick: function (ev) { if (!silent) Snd.tap(); fn(ev); } });
+}
 var app = document.getElementById("app");
-var timer = null;
-var screen = "home";
+var timer = null, screen = "home";
 function show(nodes, name) {
   clearTimeout(timer);
   screen = name;
@@ -130,25 +288,39 @@ function show(nodes, name) {
   if (name !== "home" && history.state !== "inner") history.pushState("inner", "");
 }
 window.addEventListener("popstate", function () { if (screen !== "home") showHome(); });
+function musicBtn() {
+  var b = btn(Snd.musicOn() ? "🎵" : "🔇", "#fff", "iconbtn", function () {
+    var on = Snd.toggleMusic(); b.innerHTML = on ? "🎵" : "🔇";
+  }, true);
+  b.title = "Music on/off";
+  return b;
+}
 
-// ---- home ----
+// ---------- home ----------
 function showHome() {
   var total = 0;
   for (var t = 1; t <= MAX; t++) total += get("best_" + t, 0);
   var grid = el("div", { "class": "grid3" });
   for (var i = 1; i <= MAX; i++) (function (t) {
-    grid.appendChild(btn(X + " " + t + "<small>" + starStr(get("best_" + t, 0)) + "</small>", TC[t - 1], "tbl", function () { startQuiz("table", t); }));
+    var label = X + " " + t + "<small>" + starStr(get("best_" + t, 0)) + "</small>" + (hasSticker(t) ? "<span class='badge'>" + STICKERS[t - 1][0] + "</span>" : "");
+    grid.appendChild(btn(label, TC[t - 1], "tbl", function () { showTableMenu(t); }));
   })(i);
   var typeMode = get("type_mode", false);
   show([
-    el("h1", { text: "Times Tables" }),
-    el("div", { "class": "stars-total", text: "★ " + total + " / " + (MAX * 3) + " stars collected" }),
+    el("div", { "class": "top" }, [el("div", { style: "width:46px" }), el("div", { style: "flex:1" }, [el("h1", { text: "Times Tables" })]), musicBtn()]),
+    el("div", { "class": "stats" }, [
+      el("span", { "class": "pill", style: "color:#e8a200", text: "★ " + total + " / " + (MAX * 3) }),
+      el("span", { "class": "pill", style: "color:#c2255c", text: "🏆 " + stickerCount() + " / " + MAX + " stickers" })
+    ]),
     el("div", { "class": "sub", text: "Pick a table to practise" }),
     grid,
     btn("🎲&nbsp; Mixed: all tables", C.blue, "wide", function () { startQuiz("mixed", 0); }),
     btn("🧠&nbsp; Tricky ones (" + tricky().length + ")", C.red, "wide", function () { startQuiz("tricky", 0); }),
-    btn("📖&nbsp; Learn the tables", C.green, "wide", function () { showLearn(get("last_learn", 2)); }),
-    el("div", { "class": "sub", style: "margin-top:16px", text: "How do you want to answer?" }),
+    el("div", { "class": "grid2" }, [
+      btn("📖 Learn", C.green, "wide", function () { showLearn(get("last_learn", 2)); }),
+      btn("🏆 Stickers", C.pink, "wide", showStickers)
+    ]),
+    el("div", { "class": "sub", style: "margin-top:18px", text: "How do you want to answer?" }),
     el("div", { "class": "grid2" }, [
       btn("Pick an answer", typeMode ? C.grey : C.orange, "toggle", function () { set("type_mode", false); showHome(); }),
       btn("Type the answer", typeMode ? C.orange : C.grey, "toggle", function () { set("type_mode", true); showHome(); })
@@ -157,7 +329,47 @@ function showHome() {
   ], "home");
 }
 
-// ---- learn ----
+// ---------- table menu: in order or mixed up ----------
+function showTableMenu(t) {
+  var st = STICKERS[t - 1];
+  show([
+    el("div", { "class": "top" }, [btn("← Home", C.grey, "home", showHome), el("div", { style: "flex:1" }), musicBtn()]),
+    el("h1", { style: "font-size:44px;margin-top:10px", text: "The " + t + " times table" }),
+    el("div", { "class": "card", style: "margin:12px 0" }, [
+      el("div", { "class": "bigsticker bounce" + (hasSticker(t) ? "" : " locked"), text: st[0] }),
+      el("div", { "class": "center", style: "font-weight:900;font-size:19px", text: hasSticker(t)
+        ? "You won the " + st[1] + " sticker! 🎉"
+        : "Get all 12 right first time to win the " + st[1] + " sticker!" }),
+      el("div", { "class": "big-stars", style: "font-size:40px", text: starStr(get("best_" + t, 0)) })
+    ]),
+    el("div", { "class": "sub", text: "How should the questions come?" }),
+    btn("🔢&nbsp; In order (" + t + X + "1, " + t + X + "2, ...)", TC[t - 1], "wide", function () { startQuiz("table", t, true); }),
+    btn("🔀&nbsp; Mixed up", C.purple, "wide", function () { startQuiz("table", t, false); }),
+    btn("📖&nbsp; Learn it first", C.green, "wide", function () { showLearn(t); })
+  ], "menu");
+}
+
+// ---------- stickers ----------
+function showStickers() {
+  var grid = el("div", { "class": "stickers" });
+  for (var t = 1; t <= MAX; t++) (function (t) {
+    var got = hasSticker(t);
+    grid.appendChild(el("div", { "class": "stk", onclick: function () { if (!got) showTableMenu(t); else { Snd.cheer(); FX.small(this); } } }, [
+      el("div", { "class": "e" + (got ? "" : " locked"), text: STICKERS[t - 1][0] }),
+      el("div", { "class": "n", style: "color:" + TC[t - 1], text: got ? STICKERS[t - 1][1] : X + " " + t + " table" })
+    ]));
+  })(t);
+  var n = stickerCount();
+  show([
+    el("div", { "class": "top" }, [btn("← Home", C.grey, "home", showHome), el("div", { style: "flex:1" }), musicBtn()]),
+    el("h1", { text: "My Stickers" }),
+    el("div", { "class": "sub", text: n === MAX ? "You collected them all! Times tables champion! 👑" : n + " of " + MAX + " collected. Get a whole table right to win one!" }),
+    grid
+  ], "stickers");
+  if (n === MAX) FX.big(["👑", "⭐"]);
+}
+
+// ---------- learn ----------
 var cover = false;
 function showLearn(t) {
   set("last_learn", t);
@@ -170,25 +382,25 @@ function showLearn(t) {
     var ans = t * b;
     var a = el("div", { "class": "a", style: "color:" + (cover ? C.grey : TC[t - 1]), text: cover ? "?" : String(ans) });
     var row = el("div", { "class": "lrow", onclick: function () {
-      if (a.textContent === "?") { a.textContent = ans; a.style.color = TC[t - 1]; a.classList.add("pop"); }
+      if (a.textContent === "?") { a.textContent = ans; a.style.color = TC[t - 1]; a.classList.add("pop"); Snd.tap(); }
       else if (cover) { a.textContent = "?"; a.style.color = C.grey; }
     } }, [el("div", { "class": "q", text: t + " " + X + " " + b + " =" }), a]);
     list.appendChild(row);
   })(b);
   show([
-    el("div", { "class": "top" }, [btn("← Home", C.grey, "home", showHome)]),
+    el("div", { "class": "top" }, [btn("← Home", C.grey, "home", showHome), el("div", { style: "flex:1" }), musicBtn()]),
     sel,
     el("div", { "class": "heading", style: "font-size:26px;color:" + TC[t - 1], text: "The " + t + " times table" }),
-    el("div", { "class": "center", text: cover ? "Say the answer, then tap to check!" : "Read it out loud a few times" }),
+    el("div", { "class": "center", style: "font-weight:700", text: cover ? "Say the answer, then tap to check!" : "Read it out loud a few times" }),
     list,
     el("div", { "class": "row2" }, [
       btn(cover ? "Show answers" : "Hide answers", C.orange, "", function () { cover = !cover; showLearn(t); }),
-      btn("Practise " + X + t, C.green, "", function () { startQuiz("table", t); })
+      btn("Practise " + X + t, C.green, "", function () { showTableMenu(t); })
     ])
   ], "learn");
 }
 
-// ---- quiz ----
+// ---------- quiz ----------
 var Q = {};
 function weighted() {
   var facts = [], total = 0;
@@ -203,11 +415,12 @@ function weighted() {
   }
   return [7, 8, 0];
 }
-function startQuiz(mode, table) {
+function startQuiz(mode, table, inOrder) {
   var queue = [];
   if (mode === "table") {
-    var bs = shuffle([1,2,3,4,5,6,7,8,9,10,11,12]);
-    for (var i = 0; i < ROUND; i++) queue.push([table, bs[i], 0]);
+    var bs = [1,2,3,4,5,6,7,8,9,10,11,12];
+    if (!inOrder) shuffle(bs);
+    bs.forEach(function (b) { queue.push([table, b, 0]); });
   } else if (mode === "mixed") {
     for (var j = 0; j < ROUND; j++) queue.push(weighted());
   } else {
@@ -220,13 +433,14 @@ function startQuiz(mode, table) {
     }
     shuffle(queue);
   }
-  Q = { mode: mode, table: table, queue: queue, asked: 0, correct: 0, streak: 0, best: 0, missed: [], cur: null, answered: false, typed: "" };
+  Q = { mode: mode, table: table, inOrder: !!inOrder, queue: queue, total: queue.length, results: [], asked: 0, correct: 0,
+        streak: 0, best: 0, missed: [], cur: null, answered: false, typed: "" };
   buildQuiz();
   next();
 }
 function showNoTricky() {
   show([
-    el("div", { "class": "center", style: "font-size:72px;margin-top:40px", text: "🎉" }),
+    el("div", { "class": "center bounce", style: "font-size:80px;margin-top:40px", text: "🦉" }),
     el("h1", { text: "No tricky ones yet!" }),
     el("div", { "class": "sub", text: "Any answer you get wrong will be saved here so you can practise it again." }),
     btn("Back", C.blue, "wide", showHome)
@@ -236,20 +450,35 @@ var V = {};
 function buildQuiz() {
   V.prog = el("div", { "class": "prog" });
   V.streak = el("div", { "class": "streak" });
+  V.dots = el("div", { "class": "dots" });
+  for (var i = 0; i < Q.total; i++) V.dots.appendChild(el("i"));
   V.q = el("div", { "class": "question" });
-  V.fb = el("div", { "class": "feedback" });
+  V.owl = el("div", { "class": "owl", text: "🦉" });
+  V.say = el("div", { "class": "bubble", text: "You can do it!" });
   V.area = el("div", { style: "flex:1;display:flex;flex-direction:column" });
   V.next = btn("Next ➜", C.blue, "next hidden", next);
-  var heading = Q.mode === "table" ? "The " + Q.table + " times table" : Q.mode === "mixed" ? "Mixed tables" : "Tricky ones";
+  var heading = Q.mode === "table" ? "The " + Q.table + " times table" + (Q.inOrder ? " (in order)" : " (mixed up)")
+              : Q.mode === "mixed" ? "Mixed tables" : "Tricky ones";
   show([
-    el("div", { "class": "top" }, [btn("← Home", C.grey, "home", showHome), V.prog, V.streak]),
-    el("div", { "class": "heading", text: heading }),
-    V.q, V.fb, V.area, V.next
+    el("div", { "class": "top" }, [btn("← Home", C.grey, "home", showHome), V.prog, V.streak, musicBtn()]),
+    el("div", { "class": "heading", style: "color:" + (Q.mode === "table" ? TC[Q.table - 1] : C.purple), text: heading }),
+    V.dots, V.q,
+    el("div", { "class": "mascot" }, [V.owl, V.say]),
+    V.area, V.next
   ], "quiz");
 }
+function owlSays(txt, anim) {
+  V.say.textContent = txt;
+  V.owl.classList.remove("wiggle", "pop");
+  if (anim) { void V.owl.offsetWidth; V.owl.classList.add(anim); }
+}
 function updateProgress() {
-  V.prog.textContent = Q.cur && Q.cur[2] ? "Try again!" : "Question " + Math.min(Q.asked, ROUND) + " of " + ROUND;
-  V.streak.textContent = Q.streak >= 2 ? "🔥 " + Q.streak : "";
+  V.prog.textContent = Q.cur && Q.cur[2] ? "Try again!" : Math.min(Q.asked, Q.total) + " of " + Q.total;
+  V.streak.textContent = Q.streak >= 2 ? "🔥" + Q.streak : "";
+  var dots = V.dots.children;
+  for (var i = 0; i < dots.length; i++) {
+    dots[i].className = Q.results[i] === true ? "ok" : Q.results[i] === false ? "no" : (i === Q.asked - 1 && !Q.cur[2] ? "now" : "");
+  }
 }
 function setQuestion(txt, colour, anim) {
   V.q.textContent = txt;
@@ -266,11 +495,13 @@ function next() {
   Q.answered = false;
   updateProgress();
   setQuestion(Q.cur[0] + " " + X + " " + Q.cur[1], C.purple);
-  V.fb.textContent = "";
+  if (Q.cur[2]) owlSays("Let's try this one again! You remember it?", "pop");
+  else if (Q.asked === 1) owlSays(pickOne(["You can do it!", "Ready? Let's go!", "Think carefully!"]));
   V.next.classList.add("hidden");
   V.area.innerHTML = "";
   if (get("type_mode", false)) buildKeypad(); else buildChoices();
 }
+var CHOICE_COLS = ["#ff9f1c", "#4f8cff", "#ff5fa2", "#20c997"];
 function buildChoices() {
   var a = Q.cur[0], b = Q.cur[1], ans = a * b;
   var opts = [ans];
@@ -283,13 +514,14 @@ function buildChoices() {
   shuffle(opts);
   var grid = el("div", { "class": "choices" });
   var buttons = [];
-  opts.forEach(function (v) {
-    var bt = btn(String(v), C.orange, "", function () {
+  opts.forEach(function (v, idx) {
+    var bt = btn(String(v), CHOICE_COLS[idx], "", function () {
       if (Q.answered) return;
-      var ok = submit(v);
+      var ok = submit(v, bt);
       bt.style.background = ok ? C.green : C.red;
-      if (!ok) buttons.forEach(function (o) { if (o.textContent === String(ans)) o.style.background = C.green; });
-    });
+      if (!ok) buttons.forEach(function (o) { if (o.textContent === String(ans)) { o.style.background = C.green; o.classList.add("pop"); } else if (o !== bt) o.style.opacity = ".45"; });
+      else buttons.forEach(function (o) { if (o !== bt) o.style.opacity = ".45"; });
+    }, true);
     buttons.push(bt); grid.appendChild(bt);
   });
   V.area.appendChild(grid);
@@ -298,20 +530,20 @@ function buildKeypad() {
   Q.typed = "";
   V.box = el("div", { "class": "answerbox", text: "?" });
   var pad = el("div", { "class": "keypad" });
-  ["1","2","3","4","5","6","7","8","9","⌫","0","OK"].forEach(function (k) {
-    var colour = k === "OK" ? C.green : k === "⌫" ? C.grey : C.blue;
-    pad.appendChild(btn(k, colour, "", function () { press(k); }));
+  ["1","2","3","4","5","6","7","8","9","⌫","0","OK"].forEach(function (k, i) {
+    var colour = k === "OK" ? C.green : k === "⌫" ? C.grey : ["#4f8cff", "#8f6bff", "#38b6ff"][i % 3];
+    pad.appendChild(btn(k, colour, "", function () { press(k); }, k === "OK"));
   });
   V.area.appendChild(V.box);
   V.area.appendChild(pad);
 }
 function press(k) {
   if (Q.answered) return;
-  if (k === "OK") { if (Q.typed) submit(parseInt(Q.typed, 10)); return; }
+  if (k === "OK") { if (Q.typed) submit(parseInt(Q.typed, 10), V.box); return; }
   if (k === "⌫") Q.typed = Q.typed.slice(0, -1);
   else if (Q.typed.length < 3) Q.typed += k;
   V.box.textContent = Q.typed || "?";
-  V.box.style.color = Q.typed ? "#444" : C.grey;
+  V.box.style.color = Q.typed ? "#4a3b5c" : "#aaa";
 }
 document.addEventListener("keydown", function (e) {
   if (screen !== "quiz" || !get("type_mode", false)) return;
@@ -319,27 +551,32 @@ document.addEventListener("keydown", function (e) {
   else if (e.key === "Backspace") press("⌫");
   else if (e.key === "Enter") { if (Q.answered && !V.next.classList.contains("hidden")) next(); else press("OK"); }
 });
-function submit(v) {
+function submit(v, fromEl) {
   Q.answered = true;
   var a = Q.cur[0], b = Q.cur[1], ans = a * b, ok = v === ans, retry = Q.cur[2] === 1;
   var full = a + " " + X + " " + b + " = " + ans;
+  if (!retry) Q.results[Q.asked - 1] = ok;
   if (ok) {
     if (!retry) Q.correct++;
     Q.streak++; Q.best = Math.max(Q.best, Q.streak);
-    record(a, b, true); beep(true);
+    record(a, b, true);
+    Snd.correct(Q.streak);
     setQuestion(full, C.green, "pop");
-    var p = PRAISE[rnd(PRAISE.length)];
-    if (Q.streak >= 3 && Q.streak % 3 === 0) p = Q.streak + " in a row! 🔥";
-    V.fb.textContent = "✔ " + p; V.fb.style.color = C.green;
+    FX.small(fromEl || V.q);
+    var p = pickOne(PRAISE);
+    if (Q.streak >= 3 && Q.streak % 3 === 0) { p = Q.streak + " in a row! You're on fire! 🔥"; FX.small(V.q); }
+    owlSays(p, "wiggle");
+    if (Q.streak % 3 === 0 || Math.random() < 0.35) speak(p.replace(/[^\w !',.]/g, ""));
     if (V.box && get("type_mode", false)) V.box.style.color = C.green;
     updateProgress();
-    timer = setTimeout(next, 1100);
+    timer = setTimeout(next, 1300);
   } else {
     Q.streak = 0;
-    record(a, b, false); beep(false);
+    record(a, b, false);
+    Snd.wrong();
     if (!retry) Q.missed.push([a, b]);
     setQuestion(full, C.red, "shake");
-    V.fb.textContent = "Not quite. Remember: " + full; V.fb.style.color = C.red;
+    owlSays(pickOne(COMFORT) + " " + full, "pop");
     if (V.box && get("type_mode", false)) V.box.style.color = C.red;
     Q.queue.splice(Math.min(Q.queue.length, 2), 0, [a, b, 1]);
     updateProgress();
@@ -348,28 +585,47 @@ function submit(v) {
   return ok;
 }
 function showResults() {
-  var c = Q.correct;
-  var stars = c === ROUND ? 3 : c >= 8 ? 2 : c >= 5 ? 1 : 0;
-  var newBest = false;
-  if (Q.mode === "table" && stars > get("best_" + Q.table, 0)) { set("best_" + Q.table, stars); newBest = true; }
-  var msg = c === ROUND ? "PERFECT! 🏆" : c >= 8 ? "Excellent work! 🎉" : c >= 5 ? "Good effort! 👍" : "Keep practising! 💪";
+  var c = Q.correct, n = Q.total, perfect = c === n;
+  var stars = perfect ? 3 : c >= Math.ceil(n * 0.8) ? 2 : c >= Math.ceil(n * 0.5) ? 1 : 0;
+  var newBest = false, newSticker = false;
+  if (Q.mode === "table") {
+    if (stars > get("best_" + Q.table, 0)) { set("best_" + Q.table, stars); newBest = true; }
+    if (perfect && !hasSticker(Q.table)) { set("sticker_" + Q.table, true); newSticker = true; }
+  }
+  var msg = perfect ? "PERFECT! 🏆" : stars === 2 ? "Excellent work! 🎉" : stars === 1 ? "Good effort! 👍" : "Keep practising! 💪";
   var nodes = [
-    el("h1", { style: "margin-top:20px", text: msg }),
+    el("h1", { style: "margin-top:16px;font-size:40px", text: msg }),
     el("div", { "class": "big-stars pop", text: starStr(stars) }),
-    el("div", { "class": "center", style: "font-size:24px;font-weight:700", text: c + " out of " + ROUND + " right first time" })
+    el("div", { "class": "center", style: "font-size:24px;font-weight:900", text: c + " out of " + n + " right first time" })
   ];
-  if (Q.best >= 3) nodes.push(el("div", { "class": "center", style: "font-size:20px;font-weight:700;color:" + C.orange + ";margin-top:6px", text: "Best streak: 🔥 " + Q.best }));
-  if (newBest) nodes.push(el("div", { "class": "center", style: "font-size:20px;font-weight:700;color:" + C.green + ";margin-top:6px", text: "New best for the " + Q.table + " times table!" }));
+  if (Q.mode === "table" && perfect) {
+    var st = STICKERS[Q.table - 1];
+    nodes.push(el("div", { "class": "card", style: "margin-top:14px" }, [
+      el("div", { "class": "bigsticker bounce", text: st[0] }),
+      el("div", { "class": "center", style: "font-weight:900;font-size:22px;color:#c2255c", text: newSticker
+        ? "You won the " + st[1] + " sticker for the " + Q.table + " times table!"
+        : "You know the whole " + Q.table + " times table! Superstar!" })
+    ]));
+  } else if (Q.mode === "table") {
+    nodes.push(el("div", { "class": "center", style: "font-weight:800;margin-top:10px", text: "Get all " + n + " right first time to win the " + STICKERS[Q.table - 1][1] + " sticker " + STICKERS[Q.table - 1][0] }));
+  }
+  if (Q.best >= 3) nodes.push(el("div", { "class": "center", style: "font-size:20px;font-weight:900;color:#ff7a00;margin-top:8px", text: "Best streak: 🔥 " + Q.best }));
+  if (newBest && !perfect) nodes.push(el("div", { "class": "center", style: "font-size:20px;font-weight:900;color:" + C.green + ";margin-top:6px", text: "New best for the " + Q.table + " times table!" }));
   if (Q.missed.length) {
-    nodes.push(el("div", { "class": "center", style: "font-size:20px;font-weight:700;color:" + C.red + ";margin-top:14px", text: "Let's remember these:" }));
+    nodes.push(el("div", { "class": "center", style: "font-size:20px;font-weight:900;color:" + C.red + ";margin-top:14px", text: "Let's remember these:" }));
     Q.missed.forEach(function (f) { nodes.push(el("div", { "class": "fact", text: f[0] + " " + X + " " + f[1] + " = " + (f[0] * f[1]) })); });
   }
-  var mode = Q.mode, table = Q.table;
-  nodes.push(btn("Play again", C.green, "wide", function () { startQuiz(mode, table); }));
-  if (mode === "table" && table < MAX && stars >= 2) nodes.push(btn("Try the " + (table + 1) + " times table ➜", C.blue, "wide", function () { startQuiz("table", table + 1); }));
+  var mode = Q.mode, table = Q.table, inOrder = Q.inOrder;
+  nodes.push(btn("Play again", C.green, "wide", function () { startQuiz(mode, table, inOrder); }));
+  if (mode === "table" && table < MAX && stars >= 2) nodes.push(btn("Try the " + (table + 1) + " times table ➜", C.blue, "wide", function () { showTableMenu(table + 1); }));
+  if (newSticker) nodes.push(btn("🏆 See my stickers", C.pink, "wide", showStickers));
   nodes.push(btn("Home", C.grey, "wide", showHome));
   show(nodes, "results");
-  if (stars > 0) beep(true);
+  if (perfect) {
+    Snd.fanfare();
+    FX.big(Q.mode === "table" ? [STICKERS[Q.table - 1][0], "⭐"] : ["⭐", "🎉"]);
+    speak(newSticker ? "Perfect! You won the " + STICKERS[Q.table - 1][1] + " sticker!" : "Perfect! Amazing work!");
+  } else if (stars > 0) { Snd.cheer(); FX.small(null); speak(stars === 2 ? "Excellent work!" : "Good effort!"); }
 }
 
 showHome();
