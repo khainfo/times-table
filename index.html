@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#fff8e1">
+<title>Times Tables</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #fff8e1; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #444; user-select: none; -webkit-user-select: none; }
+  #app { max-width: 560px; margin: 0 auto; min-height: 100%; display: flex; flex-direction: column; padding: 12px 12px calc(16px + env(safe-area-inset-bottom)); }
+  h1 { color: #7b1fa2; text-align: center; font-size: 34px; margin: 6px 0 2px; }
+  .center { text-align: center; }
+  .sub { text-align: center; font-size: 17px; margin: 4px 0 10px; }
+  .stars-total { text-align: center; color: #ff9800; font-weight: 700; font-size: 18px; }
+  button { font: inherit; font-weight: 700; color: #fff; border: 0; border-radius: 18px; padding: 10px; cursor: pointer; transition: transform .08s; touch-action: manipulation; }
+  button:active { transform: scale(.96); }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .tbl { height: 96px; font-size: 26px; line-height: 1.15; }
+  .tbl small { display: block; font-size: 20px; letter-spacing: 2px; }
+  .wide { width: 100%; height: 70px; font-size: 22px; margin-top: 12px; }
+  .toggle { height: 58px; font-size: 18px; }
+  .top { display: flex; align-items: center; gap: 8px; }
+  .top .home { background: #888; font-size: 16px; height: 46px; padding: 0 14px; }
+  .top .prog { flex: 1; text-align: center; font-weight: 700; font-size: 18px; }
+  .top .streak { width: 70px; text-align: right; color: #ff9800; font-weight: 700; font-size: 20px; }
+  .heading { text-align: center; color: #7b1fa2; font-weight: 700; font-size: 18px; margin: 6px 0; }
+  .question { background: #fff; border-radius: 24px; text-align: center; font-weight: 800; font-size: 60px; padding: 18px 8px; color: #7b1fa2; }
+  .question.small { font-size: 46px; }
+  .feedback { min-height: 64px; text-align: center; font-weight: 700; font-size: 22px; padding: 8px 4px; }
+  .choices { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(90px, 1fr); gap: 12px; }
+  .choices button { font-size: 42px; background: #ff9800; }
+  .answerbox { background: #ffecb3; border-radius: 18px; text-align: center; font-size: 44px; font-weight: 800; padding: 6px; margin-bottom: 8px; color: #888; min-height: 68px; }
+  .keypad { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: minmax(58px, 1fr); gap: 8px; }
+  .keypad button { font-size: 30px; background: #2196f3; }
+  .next { width: 100%; height: 68px; font-size: 24px; background: #2196f3; margin-top: 10px; }
+  .hidden { display: none !important; }
+  .learnsel { display: flex; overflow-x: auto; gap: 6px; padding-bottom: 6px; }
+  .learnsel button { min-width: 62px; height: 54px; font-size: 20px; }
+  .learnlist { flex: 1; overflow-y: auto; margin: 6px 0; }
+  .lrow { display: grid; grid-template-columns: 1.2fr 1fr; align-items: center; border-radius: 12px; padding: 7px 0; margin: 4px 0; font-size: 28px; font-weight: 800; }
+  .lrow:nth-child(odd) { background: #fff; }
+  .lrow:nth-child(even) { background: #ffecb3; }
+  .lrow .q { text-align: right; }
+  .lrow .a { padding-left: 14px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .row2 button { height: 60px; font-size: 18px; }
+  .big-stars { text-align: center; font-size: 64px; color: #ff9800; letter-spacing: 4px; }
+  .fact { background: #fff; border-radius: 12px; text-align: center; font-size: 28px; font-weight: 800; padding: 6px; margin: 4px 0; }
+  .pop { animation: pop .35s ease; }
+  @keyframes pop { 0% { transform: scale(.8); } 60% { transform: scale(1.08); } 100% { transform: scale(1); } }
+  .shake { animation: shake .4s ease; }
+  @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }
+  .ver { text-align: center; color: #bbb; font-size: 12px; margin-top: 16px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+"use strict";
+var VERSION = "2.0";
+var MAX = 12, ROUND = 10;
+var C = { purple: "#7b1fa2", green: "#2ea043", red: "#dc3545", orange: "#ff9800", blue: "#2196f3", grey: "#888" };
+var TC = ["#ef5350","#ec407a","#ab47bc","#7e57c2","#5c6bc0","#42a5f5","#26a69a","#66bb6a","#9ccc65","#ffa726","#ff7043","#8d6e63"];
+var PRAISE = ["Great job!","Awesome!","Super!","You got it!","Brilliant!","Well done!","Fantastic!","Yes! Correct!","Amazing!","Spot on!"];
+var X = "×";
+
+// ---- storage ----
+var store = {};
+try { store = JSON.parse(localStorage.getItem("tt") || "{}"); } catch (e) { store = {}; }
+function save() { try { localStorage.setItem("tt", JSON.stringify(store)); } catch (e) {} }
+function get(k, d) { return store[k] === undefined ? d : store[k]; }
+function set(k, v) { store[k] = v; save(); }
+function key(a, b) { return "m_" + Math.min(a, b) + "_" + Math.max(a, b); }
+function miss(a, b) { return get(key(a, b), 0); }
+function record(a, b, ok) { var m = miss(a, b); set(key(a, b), ok ? Math.max(0, m - 1) : Math.min(5, m + 2)); }
+function tricky() {
+  var l = [];
+  for (var a = 1; a <= MAX; a++) for (var b = a; b <= MAX; b++) if (miss(a, b) > 0) l.push([a, b, miss(a, b)]);
+  l.sort(function (x, y) { return y[2] - x[2]; });
+  return l;
+}
+function starStr(n) { var s = ""; for (var i = 0; i < 3; i++) s += i < n ? "★" : "☆"; return s; }
+function rnd(n) { return Math.floor(Math.random() * n); }
+function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = rnd(i + 1), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+
+// ---- sound ----
+var actx = null;
+function beep(good) {
+  try {
+    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    var notes = good ? [660, 880] : [300, 220];
+    notes.forEach(function (f, i) {
+      var o = actx.createOscillator(), g = actx.createGain();
+      o.type = good ? "sine" : "square"; o.frequency.value = f;
+      var t = actx.currentTime + i * 0.12;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(good ? 0.3 : 0.12, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+      o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + 0.2);
+    });
+  } catch (e) {}
+}
+
+// ---- tiny DOM helper ----
+function el(tag, attrs, kids) {
+  var e = document.createElement(tag);
+  if (attrs) for (var k in attrs) {
+    if (k === "style") e.style.cssText = attrs[k];
+    else if (k === "onclick") e.addEventListener("click", attrs[k]);
+    else if (k === "html") e.innerHTML = attrs[k];
+    else if (k === "text") e.textContent = attrs[k];
+    else e.setAttribute(k, attrs[k]);
+  }
+  (kids || []).forEach(function (c) { if (c != null) e.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+  return e;
+}
+function btn(label, colour, cls, fn) { return el("button", { "class": cls || "", style: "background:" + colour, onclick: fn, html: label }); }
+var app = document.getElementById("app");
+var timer = null;
+var screen = "home";
+function show(nodes, name) {
+  clearTimeout(timer);
+  screen = name;
+  app.innerHTML = "";
+  nodes.forEach(function (n) { if (n) app.appendChild(n); });
+  window.scrollTo(0, 0);
+  if (name !== "home" && history.state !== "inner") history.pushState("inner", "");
+}
+window.addEventListener("popstate", function () { if (screen !== "home") showHome(); });
+
+// ---- home ----
+function showHome() {
+  var total = 0;
+  for (var t = 1; t <= MAX; t++) total += get("best_" + t, 0);
+  var grid = el("div", { "class": "grid3" });
+  for (var i = 1; i <= MAX; i++) (function (t) {
+    grid.appendChild(btn(X + " " + t + "<small>" + starStr(get("best_" + t, 0)) + "</small>", TC[t - 1], "tbl", function () { startQuiz("table", t); }));
+  })(i);
+  var typeMode = get("type_mode", false);
+  show([
+    el("h1", { text: "Times Tables" }),
+    el("div", { "class": "stars-total", text: "★ " + total + " / " + (MAX * 3) + " stars collected" }),
+    el("div", { "class": "sub", text: "Pick a table to practise" }),
+    grid,
+    btn("🎲&nbsp; Mixed: all tables", C.blue, "wide", function () { startQuiz("mixed", 0); }),
+    btn("🧠&nbsp; Tricky ones (" + tricky().length + ")", C.red, "wide", function () { startQuiz("tricky", 0); }),
+    btn("📖&nbsp; Learn the tables", C.green, "wide", function () { showLearn(get("last_learn", 2)); }),
+    el("div", { "class": "sub", style: "margin-top:16px", text: "How do you want to answer?" }),
+    el("div", { "class": "grid2" }, [
+      btn("Pick an answer", typeMode ? C.grey : C.orange, "toggle", function () { set("type_mode", false); showHome(); }),
+      btn("Type the answer", typeMode ? C.orange : C.grey, "toggle", function () { set("type_mode", true); showHome(); })
+    ]),
+    el("div", { "class": "ver", text: "Version " + VERSION })
+  ], "home");
+}
+
+// ---- learn ----
+var cover = false;
+function showLearn(t) {
+  set("last_learn", t);
+  var sel = el("div", { "class": "learnsel" });
+  for (var i = 1; i <= MAX; i++) (function (n) {
+    sel.appendChild(btn(X + n, n === t ? TC[n - 1] : C.grey, "", function () { showLearn(n); }));
+  })(i);
+  var list = el("div", { "class": "learnlist" });
+  for (var b = 1; b <= MAX; b++) (function (b) {
+    var ans = t * b;
+    var a = el("div", { "class": "a", style: "color:" + (cover ? C.grey : TC[t - 1]), text: cover ? "?" : String(ans) });
+    var row = el("div", { "class": "lrow", onclick: function () {
+      if (a.textContent === "?") { a.textContent = ans; a.style.color = TC[t - 1]; a.classList.add("pop"); }
+      else if (cover) { a.textContent = "?"; a.style.color = C.grey; }
+    } }, [el("div", { "class": "q", text: t + " " + X + " " + b + " =" }), a]);
+    list.appendChild(row);
+  })(b);
+  show([
+    el("div", { "class": "top" }, [btn("← Home", C.grey, "home", showHome)]),
+    sel,
+    el("div", { "class": "heading", style: "font-size:26px;color:" + TC[t - 1], text: "The " + t + " times table" }),
+    el("div", { "class": "center", text: cover ? "Say the answer, then tap to check!" : "Read it out loud a few times" }),
+    list,
+    el("div", { "class": "row2" }, [
+      btn(cover ? "Show answers" : "Hide answers", C.orange, "", function () { cover = !cover; showLearn(t); }),
+      btn("Practise " + X + t, C.green, "", function () { startQuiz("table", t); })
+    ])
+  ], "learn");
+}
+
+// ---- quiz ----
+var Q = {};
+function weighted() {
+  var facts = [], total = 0;
+  for (var a = 2; a <= MAX; a++) for (var b = 1; b <= MAX; b++) {
+    var w = 1 + 3 * miss(a, b) + (b === 1 ? 0 : 1);
+    facts.push([a, b, w]); total += w;
+  }
+  var p = rnd(total);
+  for (var i = 0; i < facts.length; i++) {
+    p -= facts[i][2];
+    if (p < 0) return Math.random() < 0.5 ? [facts[i][0], facts[i][1], 0] : [facts[i][1], facts[i][0], 0];
+  }
+  return [7, 8, 0];
+}
+function startQuiz(mode, table) {
+  var queue = [];
+  if (mode === "table") {
+    var bs = shuffle([1,2,3,4,5,6,7,8,9,10,11,12]);
+    for (var i = 0; i < ROUND; i++) queue.push([table, bs[i], 0]);
+  } else if (mode === "mixed") {
+    for (var j = 0; j < ROUND; j++) queue.push(weighted());
+  } else {
+    var tr = tricky();
+    if (!tr.length) { showNoTricky(); return; }
+    var pool = tr.slice(0, ROUND);
+    for (var k = 0; k < ROUND; k++) {
+      var f = pool[k % pool.length];
+      queue.push(Math.random() < 0.5 ? [f[0], f[1], 0] : [f[1], f[0], 0]);
+    }
+    shuffle(queue);
+  }
+  Q = { mode: mode, table: table, queue: queue, asked: 0, correct: 0, streak: 0, best: 0, missed: [], cur: null, answered: false, typed: "" };
+  buildQuiz();
+  next();
+}
+function showNoTricky() {
+  show([
+    el("div", { "class": "center", style: "font-size:72px;margin-top:40px", text: "🎉" }),
+    el("h1", { text: "No tricky ones yet!" }),
+    el("div", { "class": "sub", text: "Any answer you get wrong will be saved here so you can practise it again." }),
+    btn("Back", C.blue, "wide", showHome)
+  ], "tricky");
+}
+var V = {};
+function buildQuiz() {
+  V.prog = el("div", { "class": "prog" });
+  V.streak = el("div", { "class": "streak" });
+  V.q = el("div", { "class": "question" });
+  V.fb = el("div", { "class": "feedback" });
+  V.area = el("div", { style: "flex:1;display:flex;flex-direction:column" });
+  V.next = btn("Next ➜", C.blue, "next hidden", next);
+  var heading = Q.mode === "table" ? "The " + Q.table + " times table" : Q.mode === "mixed" ? "Mixed tables" : "Tricky ones";
+  show([
+    el("div", { "class": "top" }, [btn("← Home", C.grey, "home", showHome), V.prog, V.streak]),
+    el("div", { "class": "heading", text: heading }),
+    V.q, V.fb, V.area, V.next
+  ], "quiz");
+}
+function updateProgress() {
+  V.prog.textContent = Q.cur && Q.cur[2] ? "Try again!" : "Question " + Math.min(Q.asked, ROUND) + " of " + ROUND;
+  V.streak.textContent = Q.streak >= 2 ? "🔥 " + Q.streak : "";
+}
+function setQuestion(txt, colour, anim) {
+  V.q.textContent = txt;
+  V.q.style.color = colour;
+  V.q.classList.toggle("small", txt.length > 9);
+  V.q.classList.remove("pop", "shake");
+  if (anim) { void V.q.offsetWidth; V.q.classList.add(anim); }
+}
+function next() {
+  clearTimeout(timer);
+  if (!Q.queue.length) { showResults(); return; }
+  Q.cur = Q.queue.shift();
+  if (!Q.cur[2]) Q.asked++;
+  Q.answered = false;
+  updateProgress();
+  setQuestion(Q.cur[0] + " " + X + " " + Q.cur[1], C.purple);
+  V.fb.textContent = "";
+  V.next.classList.add("hidden");
+  V.area.innerHTML = "";
+  if (get("type_mode", false)) buildKeypad(); else buildChoices();
+}
+function buildChoices() {
+  var a = Q.cur[0], b = Q.cur[1], ans = a * b;
+  var opts = [ans];
+  var cands = [(a + 1) * b, (a - 1) * b, a * (b + 1), a * (b - 1), ans + 1, ans - 1, ans + 2, ans + 10, ans - 10, (a + 2) * b, a * (b + 2)];
+  var pool = [];
+  cands.forEach(function (c) { if (c > 0 && c !== ans && pool.indexOf(c) < 0) pool.push(c); });
+  shuffle(pool);
+  for (var i = 0; opts.length < 4 && i < pool.length; i++) opts.push(pool[i]);
+  while (opts.length < 4) { var c = 1 + rnd(Math.max(12, ans + 12)); if (opts.indexOf(c) < 0) opts.push(c); }
+  shuffle(opts);
+  var grid = el("div", { "class": "choices" });
+  var buttons = [];
+  opts.forEach(function (v) {
+    var bt = btn(String(v), C.orange, "", function () {
+      if (Q.answered) return;
+      var ok = submit(v);
+      bt.style.background = ok ? C.green : C.red;
+      if (!ok) buttons.forEach(function (o) { if (o.textContent === String(ans)) o.style.background = C.green; });
+    });
+    buttons.push(bt); grid.appendChild(bt);
+  });
+  V.area.appendChild(grid);
+}
+function buildKeypad() {
+  Q.typed = "";
+  V.box = el("div", { "class": "answerbox", text: "?" });
+  var pad = el("div", { "class": "keypad" });
+  ["1","2","3","4","5","6","7","8","9","⌫","0","OK"].forEach(function (k) {
+    var colour = k === "OK" ? C.green : k === "⌫" ? C.grey : C.blue;
+    pad.appendChild(btn(k, colour, "", function () { press(k); }));
+  });
+  V.area.appendChild(V.box);
+  V.area.appendChild(pad);
+}
+function press(k) {
+  if (Q.answered) return;
+  if (k === "OK") { if (Q.typed) submit(parseInt(Q.typed, 10)); return; }
+  if (k === "⌫") Q.typed = Q.typed.slice(0, -1);
+  else if (Q.typed.length < 3) Q.typed += k;
+  V.box.textContent = Q.typed || "?";
+  V.box.style.color = Q.typed ? "#444" : C.grey;
+}
+document.addEventListener("keydown", function (e) {
+  if (screen !== "quiz" || !get("type_mode", false)) return;
+  if (/^[0-9]$/.test(e.key)) press(e.key);
+  else if (e.key === "Backspace") press("⌫");
+  else if (e.key === "Enter") { if (Q.answered && !V.next.classList.contains("hidden")) next(); else press("OK"); }
+});
+function submit(v) {
+  Q.answered = true;
+  var a = Q.cur[0], b = Q.cur[1], ans = a * b, ok = v === ans, retry = Q.cur[2] === 1;
+  var full = a + " " + X + " " + b + " = " + ans;
+  if (ok) {
+    if (!retry) Q.correct++;
+    Q.streak++; Q.best = Math.max(Q.best, Q.streak);
+    record(a, b, true); beep(true);
+    setQuestion(full, C.green, "pop");
+    var p = PRAISE[rnd(PRAISE.length)];
+    if (Q.streak >= 3 && Q.streak % 3 === 0) p = Q.streak + " in a row! 🔥";
+    V.fb.textContent = "✔ " + p; V.fb.style.color = C.green;
+    if (V.box && get("type_mode", false)) V.box.style.color = C.green;
+    updateProgress();
+    timer = setTimeout(next, 1100);
+  } else {
+    Q.streak = 0;
+    record(a, b, false); beep(false);
+    if (!retry) Q.missed.push([a, b]);
+    setQuestion(full, C.red, "shake");
+    V.fb.textContent = "Not quite. Remember: " + full; V.fb.style.color = C.red;
+    if (V.box && get("type_mode", false)) V.box.style.color = C.red;
+    Q.queue.splice(Math.min(Q.queue.length, 2), 0, [a, b, 1]);
+    updateProgress();
+    V.next.classList.remove("hidden");
+  }
+  return ok;
+}
+function showResults() {
+  var c = Q.correct;
+  var stars = c === ROUND ? 3 : c >= 8 ? 2 : c >= 5 ? 1 : 0;
+  var newBest = false;
+  if (Q.mode === "table" && stars > get("best_" + Q.table, 0)) { set("best_" + Q.table, stars); newBest = true; }
+  var msg = c === ROUND ? "PERFECT! 🏆" : c >= 8 ? "Excellent work! 🎉" : c >= 5 ? "Good effort! 👍" : "Keep practising! 💪";
+  var nodes = [
+    el("h1", { style: "margin-top:20px", text: msg }),
+    el("div", { "class": "big-stars pop", text: starStr(stars) }),
+    el("div", { "class": "center", style: "font-size:24px;font-weight:700", text: c + " out of " + ROUND + " right first time" })
+  ];
+  if (Q.best >= 3) nodes.push(el("div", { "class": "center", style: "font-size:20px;font-weight:700;color:" + C.orange + ";margin-top:6px", text: "Best streak: 🔥 " + Q.best }));
+  if (newBest) nodes.push(el("div", { "class": "center", style: "font-size:20px;font-weight:700;color:" + C.green + ";margin-top:6px", text: "New best for the " + Q.table + " times table!" }));
+  if (Q.missed.length) {
+    nodes.push(el("div", { "class": "center", style: "font-size:20px;font-weight:700;color:" + C.red + ";margin-top:14px", text: "Let's remember these:" }));
+    Q.missed.forEach(function (f) { nodes.push(el("div", { "class": "fact", text: f[0] + " " + X + " " + f[1] + " = " + (f[0] * f[1]) })); });
+  }
+  var mode = Q.mode, table = Q.table;
+  nodes.push(btn("Play again", C.green, "wide", function () { startQuiz(mode, table); }));
+  if (mode === "table" && table < MAX && stars >= 2) nodes.push(btn("Try the " + (table + 1) + " times table ➜", C.blue, "wide", function () { startQuiz("table", table + 1); }));
+  nodes.push(btn("Home", C.grey, "wide", showHome));
+  show(nodes, "results");
+  if (stars > 0) beep(true);
+}
+
+showHome();
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  navigator.serviceWorker.register("sw.js").catch(function () {});
+}
+</script>
+</body>
+</html>
