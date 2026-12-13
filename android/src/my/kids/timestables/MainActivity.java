@@ -1,6 +1,9 @@
 package my.kids.timestables;
 
 import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
+import android.webkit.DownloadListener;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
@@ -85,6 +88,17 @@ public class MainActivity extends Activity {
             return sb.append(']').toString();
         }
 
+        /** Installed app version, e.g. "2.7". */
+        @JavascriptInterface
+        public String appVersion() {
+            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; }
+            catch (Exception e) { return ""; }
+        }
+
+        /** Opens a link (such as the newest APK) in the phone's browser. */
+        @JavascriptInterface
+        public void openUrl(String url) { openExternal(url); }
+
         @JavascriptInterface
         public void stop() { if (tts != null) tts.stop(); }
     }
@@ -108,6 +122,7 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                if (url != null && url.contains(".apk")) { openExternal(url); return true; }
                 return false;
             }
 
@@ -127,6 +142,10 @@ public class MainActivity extends Activity {
                 if (failingUrl != null && failingUrl.startsWith(URL)) loadOffline();
             }
         });
+        web.setDownloadListener(new DownloadListener() {
+            @Override
+            public void onDownloadStart(String url, String ua, String cd, String mime, long len) { openExternal(url); }
+        });
         setContentView(web);
 
         if (Build.VERSION.SDK_INT >= 23) {
@@ -145,6 +164,14 @@ public class MainActivity extends Activity {
 
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
         else web.loadUrl(URL + "?t=" + System.currentTimeMillis());
+    }
+
+    private void openExternal(String url) {
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+        } catch (Exception e) { /* no browser */ }
     }
 
     private void loadOffline() {
