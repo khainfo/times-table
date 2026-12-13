@@ -34,14 +34,55 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void speak(String text, String lang, float rate, float pitch) {
+            speakWith(text, lang, rate, pitch, "");
+        }
+
+        /** Same as speak, using the voice with this name when it exists (from voices()). */
+        @JavascriptInterface
+        public void speakWith(String text, String lang, float rate, float pitch, String voiceName) {
             if (!ttsReady || text == null) return;
             Locale want = "ms".equals(lang) ? new Locale("ms", "MY") : Locale.US;
             int ok = tts.setLanguage(want);
             if (ok < 0 && "ms".equals(lang)) ok = tts.setLanguage(new Locale("id", "ID"));
             if (ok < 0) tts.setLanguage(Locale.US);
+            if (voiceName != null && voiceName.length() > 0 && Build.VERSION.SDK_INT >= 21) {
+                try {
+                    for (android.speech.tts.Voice v : tts.getVoices()) {
+                        if (voiceName.equals(v.getName())) { tts.setVoice(v); break; }
+                    }
+                } catch (Exception e) { /* keep the default voice */ }
+            }
             tts.setSpeechRate(rate);
             tts.setPitch(pitch);
             if (Build.VERSION.SDK_INT >= 21) tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "tt");
+        }
+
+        /** Installed voices for "ms" or "en" as JSON: [{"n":name,"c":country,"net":needsInternet}]. */
+        @JavascriptInterface
+        public String voices(String lang) {
+            StringBuilder sb = new StringBuilder("[");
+            if (!ttsReady || Build.VERSION.SDK_INT < 21) return "[]";
+            try {
+                java.util.Set<android.speech.tts.Voice> all = tts.getVoices();
+                String[] langs = "ms".equals(lang) ? new String[] {"ms", "msa", "zsm"} : new String[] {"en", "eng"};
+                for (int pass = 0; pass < 2 && sb.length() == 1; pass++) {
+                    if (pass == 1 && "ms".equals(lang)) langs = new String[] {"id", "in", "ind"};
+                    else if (pass == 1) break;
+                    for (android.speech.tts.Voice v : all) {
+                        Locale l = v.getLocale();
+                        String lg = l.getLanguage(), c = l.getCountry();
+                        boolean match = false;
+                        for (String x : langs) if (x.equals(lg)) match = true;
+                        if (!match) continue;
+                        if ("en".equals(lang) && !(c.equals("US") || c.equals("GB") || c.equals("AU") || c.equals("IN"))) continue;
+                        if (v.getFeatures() != null && v.getFeatures().contains("notInstalled")) continue;
+                        if (sb.length() > 1) sb.append(',');
+                        sb.append("{\"n\":\"").append(v.getName().replace("\"", "").replace("\\", ""))
+                          .append("\",\"c\":\"").append(c).append("\",\"net\":").append(v.isNetworkConnectionRequired()).append('}');
+                    }
+                }
+            } catch (Exception e) { return "[]"; }
+            return sb.append(']').toString();
         }
 
         @JavascriptInterface

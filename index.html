@@ -122,7 +122,7 @@
 <div id="app"></div>
 <script>
 "use strict";
-var VERSION = "2.8";
+var VERSION = "2.9";
 var MAX = 12, ROUND = 10;
 var C = { purple: "#7b5cff", green: "#34c759", red: "#ff5a5f", orange: "#ff9f1c", blue: "#4f8cff", grey: "#9e8fb2", pink: "#ff5fa2" };
 var TC = ["#ff6b6b","#ff5fa2","#c86bfa","#8f6bff","#5c7cfa","#38b6ff","#20c997","#40c057","#94d82d","#fcc419","#ff922b","#e8590c"];
@@ -255,12 +255,36 @@ var Snd = (function () {
 document.addEventListener("pointerdown", function () { Snd.unlock(); }, { once: false, passive: true });
 document.addEventListener("visibilitychange", function () { if (document.hidden) Snd.pause(); else Snd.resume(); });
 
+// Voice speed: 0 = fast (the original speed), 1 = a bit slower (default), 2 = slow
+var RATES = [1.0, 0.85, 0.7];
+// Voices the phone has for "ms" or "en": [{id, net, c}], or null when the installed app is too old to list them
+function listVoices(lang) {
+  var out = [];
+  try {
+    if (window.AndroidVoice) {
+      if (!AndroidVoice.voices) return null;
+      JSON.parse(AndroidVoice.voices(lang)).forEach(function (v) { out.push({ id: v.n, net: v.net, c: v.c }); });
+    } else if (window.speechSynthesis) {
+      speechSynthesis.getVoices().forEach(function (v) {
+        var l = v.lang.toLowerCase();
+        if (lang === "ms" ? /^(ms|id)/.test(l) : /^en/.test(l)) out.push({ id: v.name, net: !v.localService, c: v.lang });
+      });
+    }
+  } catch (e) {}
+  out.sort(function (a, b) { return (a.net - b.net) || (a.c < b.c ? -1 : a.c > b.c ? 1 : 0) || (a.id < b.id ? -1 : 1); });
+  return out;
+}
 function speak(text) {
   try {
     if (!get("voice", true)) return;
-    if (window.AndroidVoice) { AndroidVoice.speak(String(text), LANG, 1.0, 1.3); return; } // Android app: phone's own voice
+    var r = RATES[get("speed", 1)] || RATES[1], vn = get("voice_" + LANG, "");
+    if (window.AndroidVoice) { // Android app: phone's own voice
+      if (AndroidVoice.speakWith) AndroidVoice.speakWith(String(text), LANG, r, 1.3, vn); else AndroidVoice.speak(String(text), LANG, r, 1.3);
+      return;
+    }
     if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
-    var u = new SpeechSynthesisUtterance(text); u.lang = LANG === "ms" ? "ms-MY" : "en-US"; u.rate = 1.05; u.pitch = 1.3; u.volume = 0.9;
+    var u = new SpeechSynthesisUtterance(text); u.lang = LANG === "ms" ? "ms-MY" : "en-US"; u.rate = r * 1.05; u.pitch = 1.3; u.volume = 0.9;
+    speechSynthesis.getVoices().forEach(function (v) { if (v.name === vn) { u.voice = v; u.lang = v.lang; } });
     speechSynthesis.cancel(); speechSynthesis.speak(u);
   } catch (e) {}
 }
@@ -337,6 +361,11 @@ function show(nodes, name) {
   if (name !== "home" && history.state !== "inner") history.pushState("inner", "");
 }
 window.addEventListener("popstate", function () { if (screen !== "home") showHome(); });
+function voiceBtn() {
+  var b = btn("🗣️", "#fff", "iconbtn", function () { showVoice(); });
+  b.title = L("Voice and speed", "Suara dan kelajuan");
+  return b;
+}
 function langBtn() {
   var b = btn(LANG === "ms" ? "BM" : "EN", "#fff", "iconbtn langbtn", function () {
     LANG = LANG === "ms" ? "en" : "ms"; set("lang", LANG); document.documentElement.lang = LANG;
@@ -366,7 +395,7 @@ function showHome() {
   })(i);
   var typeMode = get("type_mode", false);
   show([
-    el("div", { "class": "top" }, [el("div", { style: "width:98px" }), el("div", { style: "flex:1" }, [el("h1", { text: L("Times Tables", "Sifir") })]), langBtn(), musicBtn()]),
+    el("div", { "class": "top" }, [el("div", { style: "width:150px" }), el("div", { style: "flex:1" }, [el("h1", { text: L("Times Tables", "Sifir") })]), voiceBtn(), langBtn(), musicBtn()]),
     el("div", { "class": "stats" }, [
       el("span", { "class": "pill", style: "color:#e8a200", text: "★ " + total + " / " + (MAX * 3) }),
       el("span", { "class": "pill", style: "color:#c2255c", text: "🏆 " + stickerCount() + " / " + MAX }),
@@ -396,7 +425,7 @@ function showHome() {
 function showTableMenu(t) {
   var st = STICKERS[t - 1];
   show([
-    el("div", { "class": "top" }, [btn(L("← Home", "← Utama"), C.grey, "home", showHome), el("div", { style: "flex:1" }), langBtn(), musicBtn()]),
+    el("div", { "class": "top" }, [btn(L("← Home", "← Utama"), C.grey, "home", showHome), el("div", { style: "flex:1" }), voiceBtn(), langBtn(), musicBtn()]),
     el("h1", { style: "font-size:44px;margin-top:10px", text: L("The " + t + " times table", "Sifir " + t) }),
     el("div", { "class": "card", style: "margin:12px 0" }, [
       el("div", { "class": "bigsticker bounce" + (hasSticker(t) ? "" : " locked"), text: st[0] }),
@@ -412,6 +441,41 @@ function showTableMenu(t) {
   ], "menu");
 }
 
+// ---------- voice and speed ----------
+function showVoice() {
+  var sample = L("3 times 2 equals 6", "3 darab 2 sama dengan 6");
+  var sp = get("speed", 1), cur = get("voice_" + LANG, "");
+  var srow = el("div", { "class": "grid3" });
+  [[L("🐢 Slow", "🐢 Perlahan"), 2], [L("🚶 Normal", "🚶 Sederhana"), 1], [L("🐇 Fast", "🐇 Laju"), 0]].forEach(function (o) {
+    var b = btn(o[0], sp === o[1] ? C.orange : C.grey, "", function () { set("speed", o[1]); showVoice(); speak(sample); });
+    b.style.fontSize = "18px"; b.style.minHeight = "60px";
+    srow.appendChild(b);
+  });
+  var list = el("div", {}), vs = listVoices(LANG);
+  function row(label, id) {
+    var b = btn(label + (cur === id ? "  ✔" : ""), cur === id ? C.purple : C.grey, "wide", function () { set("voice_" + LANG, id); showVoice(); speak(sample); });
+    b.style.fontSize = "18px"; b.style.marginTop = "8px";
+    list.appendChild(b);
+  }
+  if (vs === null) {
+    list.appendChild(el("div", { "class": "fact", style: "font-size:18px", text: L("Install the new app (version 2.6) to choose a voice.", "Pasang aplikasi baru (versi 2.6) untuk pilih suara.") }));
+  } else {
+    row(L("⭐ Phone's usual voice", "⭐ Suara biasa telefon"), "");
+    vs.forEach(function (v, i) { row(L("Voice ", "Suara ") + (i + 1) + (v.c ? " · " + v.c : "") + (v.net ? L("  🌐 needs internet", "  🌐 perlu internet") : ""), v.id); });
+    if (!vs.length) list.appendChild(el("div", { "class": "center", style: "font-weight:700;margin-top:8px", text: L("No other voices yet. Add them in the phone's Settings › Text-to-speech output › Install voice data.", "Belum ada suara lain. Tambah di Tetapan telefon › Output teks ke pertuturan › Pasang data suara.") }));
+  }
+  show([topBar(),
+    el("h1", { text: L("Voice and speed", "Suara dan kelajuan") }),
+    el("div", { "class": "sub", style: "margin-top:10px", text: L("How fast should the voice talk?", "Berapa laju suara bercakap?") }),
+    srow,
+    el("div", { "class": "sub", style: "margin-top:16px", text: L("Choose an English voice", "Pilih suara Bahasa Melayu") }),
+    list,
+    el("div", { "class": "center", style: "font-size:14px;font-weight:700;margin-top:10px", text: L("Tap a voice to hear it. Switch to BM to choose the Malay voice.", "Tekan suara untuk dengar. Tukar ke EN untuk pilih suara Bahasa Inggeris.") }),
+    btn(L("▶ Hear it", "▶ Dengar"), C.green, "wide", function () { speak(sample); })
+  ], "voice");
+}
+try { if (window.speechSynthesis) speechSynthesis.addEventListener("voiceschanged", function () { if (screen === "voice") showVoice(); }); } catch (e) {}
+
 // ---------- stickers ----------
 function showStickers() {
   var grid = el("div", { "class": "stickers" });
@@ -424,7 +488,7 @@ function showStickers() {
   })(t);
   var n = stickerCount();
   show([
-    el("div", { "class": "top" }, [btn(L("← Home", "← Utama"), C.grey, "home", showHome), el("div", { style: "flex:1" }), langBtn(), musicBtn()]),
+    el("div", { "class": "top" }, [btn(L("← Home", "← Utama"), C.grey, "home", showHome), el("div", { style: "flex:1" }), voiceBtn(), langBtn(), musicBtn()]),
     el("h1", { text: L("My Stickers", "Pelekat Saya") }),
     el("div", { "class": "sub", text: n === MAX ? L("You collected them all! Times tables champion! 👑", "Kamu kumpul semuanya! Juara sifir! 👑") : L(n + " of " + MAX + " collected. Get a whole table right to win one!", n + " daripada " + MAX + " dikumpul. Jawab satu sifir dengan betul untuk menang!") }),
     grid
@@ -469,7 +533,7 @@ function STEPS() {
 function stepDone(t, s) { return !!get("ls_" + t + "_" + s, false); }
 function setStepDone(t, s) { set("ls_" + t + "_" + s, true); }
 function topBar(back) {
-  return el("div", { "class": "top" }, [btn("← " + (back ? L("Back", "Kembali") : L("Home", "Utama")), C.grey, "home", back || showHome), el("div", { style: "flex:1" }), langBtn(), musicBtn()]);
+  return el("div", { "class": "top" }, [btn("← " + (back ? L("Back", "Kembali") : L("Home", "Utama")), C.grey, "home", back || showHome), el("div", { style: "flex:1" }), voiceBtn(), langBtn(), musicBtn()]);
 }
 function showLearn(t) {
   set("last_learn", t);
@@ -749,7 +813,7 @@ function learnVideo(t) {
   setStepDone(t, 4);
   Snd.pause(); // the video has its own music
   show([topBar(function () { showLearn(t); }), el("div", { "class": "heading", style: "color:" + TC[t - 1], text: L("🎬 Music video: " + t + " times table", "🎬 Video muzik: sifir " + t) }),
-    el("iframe", { src: "video.html?app=1&t=" + t + "&lang=" + LANG, title: "Times table music video", allow: "autoplay", style: "flex:1;width:100%;min-height:470px;border:0;margin-top:8px" })
+    el("iframe", { src: "video.html?app=1&t=" + t + "&lang=" + LANG + "&speed=" + get("speed", 1) + "&voice=" + encodeURIComponent(get("voice_" + LANG, "")) + "&voiceon=" + (get("voice", true) ? 1 : 0), title: "Times table music video", allow: "autoplay", style: "flex:1;width:100%;min-height:470px;border:0;margin-top:8px" })
   ], "learn");
 }
 
@@ -1064,7 +1128,7 @@ function screenFn(f) { return function () { var a = arguments; CUR = function ()
 showHome = screenFn(showHome); showTableMenu = screenFn(showTableMenu); showStickers = screenFn(showStickers);
 showLearn = screenFn(showLearn); learnSee = screenFn(learnSee); learnHop = screenFn(learnHop); learnTrick = screenFn(learnTrick);
 learnFlip = screenFn(learnFlip); learnVideo = screenFn(learnVideo); learnSheet = screenFn(learnSheet); showMap = screenFn(showMap);
-showNoTricky = screenFn(showNoTricky);
+showNoTricky = screenFn(showNoTricky); showVoice = screenFn(showVoice);
 var _buildQuiz = buildQuiz, _showResults = showResults;
 buildQuiz = function () { CUR = null; return _buildQuiz(); };
 showResults = function () { CUR = null; return _showResults(); };
