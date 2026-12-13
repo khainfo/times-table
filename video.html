@@ -56,7 +56,9 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--pink)}
 {
 const INTRO=4,LINE=2,N=10,SKIP=INTRO+LINE*N,END=SKIP+4;
 let SPD,BPM,RATE,BEAT,BAR,DUR;
-function setSpeed(s){SPD=s;BPM=[104,92,80][s];RATE=[1.0,0.85,0.7][s];BEAT=60/BPM;BAR=4*BEAT;DUR=(END+2)*BAR}
+// Speed only changes the voice; the music always keeps the same tempo
+function setSpeed(s){SPD=s;RATE=[1.0,0.85,0.7][s]}
+BPM=92;BEAT=60/BPM;BAR=4*BEAT;DUR=(END+2)*BAR;
 setSpeed((s=>s==="0"||s==="2"?+s:1)(new URLSearchParams(location.search).get("speed")));
 const W=1280,H=720;
 const TXT={
@@ -107,7 +109,7 @@ const MEL=[[0,.5,67],[.5,.5,72],[1,1,76],[2,.5,74],[2.5,.5,72],[3,1,76],[4,1,74]
  [8,.5,76],[8.5,.5,72],[9,1,69],[10,.5,72],[10.5,.5,76],[11,1,81],[12,.5,79],[12.5,.5,77],[13,.5,76],[13.5,.5,74],[14,1,72],[15,.5,74]];
 
 function build(){
-  const T=TXT[lang],ev=[],sp=[],A=(t,f)=>ev.push({t,f}),S=(t,s)=>sp.push({t,s});
+  const T=TXT[lang],ev=[],sp=[],A=(t,f)=>ev.push({t,f}),S=(t,s,o)=>sp.push(Object.assign({t,s},o));
   for(let b=0;b<=END;b++){
     const t0=b*BAR,[root,tri]=b<END?CH[b%4]:CH[0];
     if(b===END){
@@ -127,7 +129,7 @@ function build(){
     MEL.forEach(([bt,L,m])=>A(b0*BAR+bt*BEAT,w=>{tone("square",hz(m),w,L*BEAT*.95,g*.5,{lp:2600,r:.08});tone("triangle",hz(m),w,L*BEAT*.95,g,{r:.08})}));
   }
   S(BAR,T.intro(table));S(3*BAR,T.go);
-  for(let k=1;k<=N;k++){const b=INTRO+LINE*(k-1);S(b*BAR,T.say(k,table));S((b+1)*BAR,T.is(table*k));A((b+1)*BAR,w=>bell(84+[0,2,4,7][k%4],w))}
+  for(let k=1;k<=N;k++){const b=INTRO+LINE*(k-1);S(b*BAR,T.say(k,table),{a:T.is(table*k)});S((b+1)*BAR,T.is(table*k),{ans:1});A((b+1)*BAR,w=>bell(84+[0,2,4,7][k%4],w))}
   for(let i=0;i<N;i++){const t=SKIP*BAR+i*BEAT*1.5;S(t,String(table*(i+1)));A(t,w=>bell(72+[0,2,4,5,7,9,11,12,14,16][i],w,.07))}
   S((SKIP+3)*BAR+3*BEAT,T.done);
   ev.sort((a,b)=>a.t-b.t);events=ev;speech=sp;ei=0;si=0;
@@ -157,7 +159,9 @@ function tick(){
   const ahead=ac.currentTime+.25;
   while(ei<events.length&&startAt+events[ei].t<ahead){const e=events[ei++];const w=startAt+e.t;if(w>ac.currentTime-.05)e.f(Math.max(w,ac.currentTime))}
   const t=now();
-  while(si<speech.length&&speech[si].t<=t+.06){const s=speech[si++];if(t-s.t<.4)say(s.s)}
+  while(si<speech.length&&speech[si].t<=t+.06){const s=speech[si++];if(t-s.t>=.4)continue;
+    // slow voice: question and answer in one go, so the slower question is not cut off by the answer
+    if(SPD===2){if(!s.ans)say(s.a?s.s+"... "+s.a:s.s)}else say(s.s)}
   if(t>=DUR){state="done";setPB("again")}
 }
 async function start(){
@@ -285,7 +289,7 @@ chips.innerHTML=Array.from({length:12},(_,i)=>`<button data-n="${i+1}" aria-pres
 chips.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;table=+b.dataset.n;chips.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));stop()});
 const spd=document.getElementById("spd");
 function markSpd(){spd.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",+x.dataset.s===SPD))}
-spd.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const go=state==="playing"||state==="paused";stop();setSpeed(+b.dataset.s);markSpd();if(go)start()});
+spd.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;setSpeed(+b.dataset.s);markSpd()});
 markSpd();
 document.getElementById("lang").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;lang=b.dataset.l;try{localStorage.setItem("mv_lang",lang)}catch(e){}document.querySelectorAll("#lang button").forEach(x=>x.setAttribute("aria-pressed",x===b));stop();applyUI()});
 document.getElementById("voice").addEventListener("change",e=>{voiceOn=e.target.checked;if(!voiceOn)try{speechSynthesis.cancel()}catch(_){}});
