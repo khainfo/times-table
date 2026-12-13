@@ -24,9 +24,15 @@ button{font:inherit;font-weight:800;border:0;border-radius:999px;min-height:44px
 button:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
 #play{background:var(--pink);border-color:var(--pink);color:#fff;width:64px;padding:0;display:flex;align-items:center;justify-content:center}
 #play svg{display:block}
-.ctl{display:flex;gap:10px;align-items:center}
-#spd button{width:48px;padding:0;font-size:22px}
-#spd button[aria-pressed=true]{background:var(--sun);border-color:var(--sun)}
+.ctl{display:flex;gap:14px;align-items:flex-end}
+.spdbox{display:flex;flex-direction:column}
+#spd{display:flex;border:2px solid var(--line);border-radius:999px;overflow:hidden;background:var(--card)}
+#spd button{width:52px;padding:0;font-size:22px;border:0;border-radius:0;min-height:44px}
+#spd button+button{border-left:2px solid var(--line)}
+#spd button[aria-pressed=true]{background:var(--sun)}
+.app #spd{border-color:#eadcc0;background:#fff}
+.app #spd button+button{border-left-color:#eadcc0}
+.app #spd button[aria-pressed=true]{background:var(--sun)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips button{width:44px;padding:0}
 .chips button[aria-pressed=true],.seg button[aria-pressed=true]{background:var(--sun);border-color:var(--sun);color:#2a1d4a}
@@ -44,7 +50,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--pink)}
 <p>Pick a table, press play and sing along. Everything you see and hear is made by code, live in your browser.</p>
 <div class="stage" id="stage"><canvas id="cv" aria-label="Animated times table music video"></canvas></div>
 <div class="bar">
-  <div class="ctl"><button id="play" aria-label="Play"></button><div class="seg" id="spd"><button data-s="2" aria-label="Slow">🐢</button><button data-s="1" aria-label="Normal">🚶</button><button data-s="0" aria-label="Fast">🐇</button></div></div>
+  <div class="ctl"><button id="play" aria-label="Play"></button><div class="spdbox"><span class="lbl" id="slbl">Speed</span><div id="spd" role="group" aria-labelledby="slbl"><button data-s="2" aria-label="Slow">🐢</button><button data-s="1" aria-label="Normal">🚶</button><button data-s="0" aria-label="Fast">🐇</button></div></div></div>
   <div><span class="lbl" id="tlbl">Table</span><div class="chips" id="chips"></div></div>
   <div id="langwrap"><span class="lbl">Language</span><div class="seg" id="lang"><button data-l="en" aria-pressed="true">English</button><button data-l="ms" aria-pressed="false">Bahasa Melayu</button></div></div>
   <label><input type="checkbox" id="voice" checked> <span id="vlbl">Voice</span></label>
@@ -73,13 +79,13 @@ const VNAME=qs.get("voice")||"";if(qs.get("voiceon")==="0"){voiceOn=false;docume
 if(!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath()};
 let ac=null,bus=null,comp=null,an=null,noise=null,startAt=0,state="idle",events=[],ei=0,speech=[],si=0,timer=null,fdata=null;
 
-const UIW={en:{play:"Play",pause:"Pause",resume:"Resume",again:"Play again",table:"Table",voice:"Voice"},ms:{play:"Main",pause:"Jeda",resume:"Sambung",again:"Main lagi",table:"Sifir",voice:"Suara"}};
+const UIW={en:{speed:"Speed",play:"Play",pause:"Pause",resume:"Resume",again:"Play again",table:"Table",voice:"Voice"},ms:{speed:"Kelajuan",play:"Main",pause:"Jeda",resume:"Sambung",again:"Main lagi",table:"Sifir",voice:"Suara"}};
 const UI=k=>UIW[lang][k];
 const ICON={play:'<svg viewBox="0 0 24 24" width="28" height="28"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>',
  pause:'<svg viewBox="0 0 24 24" width="28" height="28"><rect x="5.5" y="4.5" width="4.5" height="15" rx="1.2" fill="currentColor"/><rect x="14" y="4.5" width="4.5" height="15" rx="1.2" fill="currentColor"/></svg>',
  again:'<svg viewBox="0 0 24 24" width="28" height="28"><path d="M12 5a7 7 0 1 0 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M12 1.5v7l4.5-3.5z" fill="currentColor"/></svg>'};
 function setPB(k){const pb=document.getElementById("play");pb.innerHTML=ICON[k==="resume"?"play":k];pb.setAttribute("aria-label",UI(k))}
-function applyUI(){setPB(state==="playing"?"pause":state==="paused"?"resume":state==="done"?"again":"play");document.getElementById("tlbl").textContent=UI("table");document.getElementById("vlbl").textContent=UI("voice")}
+function applyUI(){setPB(state==="playing"?"pause":state==="paused"?"resume":state==="done"?"again":"play");document.getElementById("tlbl").textContent=UI("table");document.getElementById("slbl").textContent=UI("speed");document.getElementById("vlbl").textContent=UI("voice")}
 /* ---------- sound ---------- */
 const hz=m=>440*2**((m-69)/12);
 function initAudio(){
