@@ -8,3 +8,14 @@ A kids' times tables practice app (tables 1 to 12).
 ## Install on Android
 
 Download [apk/TimesTables.apk](apk/TimesTables.apk) (also at https://khainfo.github.io/times-table/apk/TimesTables.apk), open it on the phone and allow installs from this source. If Play Protect warns, tap "Install anyway". You only need to install it once; lessons update automatically.
+
+### APK versions
+
+`apk/TimesTables.apk` is always the newest. Each version is also kept with its number in the name. Bump `versionCode` (+1) and `versionName` in `android/AndroidManifest.xml` for every new APK, and sign it with the same key so it installs over the old one.
+
+| File | Version (code) | What changed |
+|---|---|---|
+| [TimesTables-v2.5.apk](apk/TimesTables-v2.5.apk) | 2.5 (7) | Uses the phone's own voice (text-to-speech) for the quiz and the music video |
+| [TimesTables-v2.4.apk](apk/TimesTables-v2.4.apk) | 2.4 (6) | First APK that loads lessons from GitHub Pages |
+
+The lessons (`index.html`, `video.html`) have their own version in `version.json` and update without a new APK.
