@@ -122,7 +122,7 @@
 <div id="app"></div>
 <script>
 "use strict";
-var VERSION = "2.9";
+var VERSION = "3.0";
 var MAX = 12, ROUND = 10;
 var C = { purple: "#7b5cff", green: "#34c759", red: "#ff5a5f", orange: "#ff9f1c", blue: "#4f8cff", grey: "#9e8fb2", pink: "#ff5fa2" };
 var TC = ["#ff6b6b","#ff5fa2","#c86bfa","#8f6bff","#5c7cfa","#38b6ff","#20c997","#40c057","#94d82d","#fcc419","#ff922b","#e8590c"];
@@ -417,7 +417,7 @@ function showHome() {
       btn(L("Pick an answer", "Pilih jawapan"), typeMode ? C.grey : C.orange, "toggle", function () { set("type_mode", false); showHome(); }),
       btn(L("Type the answer", "Taip jawapan"), typeMode ? C.orange : C.grey, "toggle", function () { set("type_mode", true); showHome(); })
     ]),
-    el("div", { "class": "ver", text: L("Version ", "Versi ") + VERSION })
+    el("div", { "class": "ver", id: "verline", text: verText() })
   ], "home");
 }
 
@@ -1134,9 +1134,31 @@ buildQuiz = function () { CUR = null; return _buildQuiz(); };
 showResults = function () { CUR = null; return _showResults(); };
 showHome();
 // Self-update: if a newer version is online, reload to it (when not in the middle of a quiz).
+// Installed APK version: the app reports it (2.7+), or it is worked out from what its voice bridge can do
+function apkVersion() {
+  var A = window.AndroidVoice;
+  if (!A) return null;
+  try { if (A.appVersion) return String(A.appVersion()); } catch (e) {}
+  return A.speakWith ? "2.6" : "2.5";
+}
+function verNum(v) { return String(v).split(".").map(function (x) { return parseInt(x, 10) || 0; }); }
+function verAtLeast(a, b) { a = verNum(a); b = verNum(b); for (var i = 0; i < Math.max(a.length, b.length); i++) { var d = (a[i] || 0) - (b[i] || 0); if (d) return d > 0; } return true; }
+var LATEST = null; // version.json from the web, once it has been read
+function verStatus(mine, latest) {
+  if (!LATEST || !navigator.onLine || !latest) return L("checking…", "menyemak…");
+  return verAtLeast(mine, latest) ? L("✔ latest", "✔ terkini") : L("⬆ new version " + latest, "⬆ versi baru " + latest);
+}
+function verText() {
+  var apk = apkVersion();
+  return L("App ", "Aplikasi ") + VERSION + " (" + verStatus(VERSION, LATEST && LATEST.version) + ")" +
+    (apk ? "  ·  APK " + apk + " (" + verStatus(apk, LATEST && LATEST.apk) + ")" : "");
+}
+function showVer() { var e = document.getElementById("verline"); if (e) e.textContent = verText(); }
 function checkUpdate() {
+  showVer();
   if (location.protocol !== "https:" || !navigator.onLine) return;
   fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (v) {
+    LATEST = v; showVer();
     if (v && v.version && v.version !== VERSION) {
       try { if (sessionStorage.getItem("tried_" + v.version)) return; sessionStorage.setItem("tried_" + v.version, "1"); } catch (e) {}
       var go = function () { location.replace(location.pathname + "?v=" + encodeURIComponent(v.version)); };
@@ -1146,6 +1168,7 @@ function checkUpdate() {
   }).catch(function () {});
 }
 setTimeout(checkUpdate, 500);
+addEventListener("online", checkUpdate); addEventListener("offline", showVer);
 document.addEventListener("visibilitychange", function () { if (!document.hidden) checkUpdate(); });
 if ("serviceWorker" in navigator && location.protocol === "https:") {
   navigator.serviceWorker.register("sw.js").catch(function () {});
