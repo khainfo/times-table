@@ -114,6 +114,12 @@
   .legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; font-size: 13px; font-weight: 800; margin: 6px 0; }
   .legend i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: middle; margin-right: 4px; box-shadow: inset 0 0 0 1px #ccc; }
   .ver { text-align: center; color: #b9a9cc; font-size: 12px; margin-top: 16px; }
+  .verbtn { background: none; border: 0; box-shadow: none; text-shadow: none; color: #b9a9cc; font-size: 16px; width: 32px; height: 32px; padding: 0; margin-left: 4px; vertical-align: middle; display: inline-block; }
+  .verbtn.spin { animation: vspin .8s linear infinite; }
+  @keyframes vspin { to { transform: rotate(360deg); } }
+  .dlbtn { font-size: 16px; padding: 8px 18px; margin: 8px auto 0; display: block; }
+  .dlnote { font-size: 12px; margin-top: 6px; }
+  .dlurl { user-select: all; -webkit-user-select: all; font-weight: 700; }
 </style>
 </head>
 <body>
@@ -122,7 +128,7 @@
 <div id="app"></div>
 <script>
 "use strict";
-var VERSION = "3.3";
+var VERSION = "3.4";
 var MAX = 12, ROUND = 10;
 var C = { purple: "#7b5cff", green: "#34c759", red: "#ff5a5f", orange: "#ff9f1c", blue: "#4f8cff", grey: "#9e8fb2", pink: "#ff5fa2" };
 var TC = ["#ff6b6b","#ff5fa2","#c86bfa","#8f6bff","#5c7cfa","#38b6ff","#20c997","#40c057","#94d82d","#fcc419","#ff922b","#e8590c"];
@@ -417,7 +423,7 @@ function showHome() {
       btn(L("Pick an answer", "Pilih jawapan"), typeMode ? C.grey : C.orange, "toggle", function () { set("type_mode", false); showHome(); }),
       btn(L("Type the answer", "Taip jawapan"), typeMode ? C.orange : C.grey, "toggle", function () { set("type_mode", true); showHome(); })
     ]),
-    el("div", { "class": "ver", id: "verline", text: verText() })
+    verRow()
   ], "home");
 }
 
@@ -1153,19 +1159,42 @@ function verText() {
   return L("App ", "Aplikasi ") + VERSION + " (" + verStatus(VERSION, LATEST && LATEST.version) + ")" +
     (apk ? "  ·  APK " + apk + " (" + verStatus(apk, LATEST && LATEST.apk) + ")" : "");
 }
-function showVer() { var e = document.getElementById("verline"); if (e) e.textContent = verText(); }
-function checkUpdate() {
+var APK_URL = "https://khainfo.github.io/times-table/apk/TimesTables.apk";
+function verRow() {
+  var r = el("button", { "class": "verbtn", id: "verbtn", "aria-label": L("Check for updates", "Semak kemas kini"), text: "↻",
+    onclick: function () { Snd.tap(); checkUpdate(true); } });
+  return el("div", { "class": "ver" }, [el("span", { id: "verline", text: verText() }), r, el("div", { id: "apkdl" })]);
+}
+function apkOutdated() { var a = apkVersion(); return !!(a && LATEST && LATEST.apk && navigator.onLine && !verAtLeast(a, LATEST.apk)); }
+function showVer() {
+  var e = document.getElementById("verline"); if (e) e.textContent = verText();
+  var d = document.getElementById("apkdl"); if (!d) return;
+  d.innerHTML = "";
+  if (!apkOutdated()) return;
+  var A = window.AndroidVoice;
+  if (A && A.openUrl) {
+    d.appendChild(btn(L("⬇ Download APK ", "⬇ Muat turun APK ") + LATEST.apk, C.green, "dlbtn", function () { A.openUrl(APK_URL + "?v=" + encodeURIComponent(LATEST.apk)); }));
+  } else {
+    d.appendChild(el("div", { "class": "dlnote", text: L("New APK " + LATEST.apk + ": open this link in Chrome to download it", "APK baru " + LATEST.apk + ": buka pautan ini di Chrome untuk muat turun") }));
+    d.appendChild(el("div", { "class": "dlnote dlurl", text: APK_URL.replace("https://", "") }));
+  }
+}
+function checkUpdate(manual) {
+  manual = manual === true;
+  var vb = document.getElementById("verbtn");
+  if (manual) { LATEST = null; showVer(); if (vb) vb.classList.add("spin"); }
+  var done = function () { var b = document.getElementById("verbtn"); if (b) b.classList.remove("spin"); showVer(); };
   showVer();
-  if (location.protocol !== "https:" || !navigator.onLine) return;
+  if (location.protocol !== "https:" || !navigator.onLine) { setTimeout(done, 600); return; }
   fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (v) {
-    LATEST = v; showVer();
+    LATEST = v; done();
     if (v && v.version && v.version !== VERSION) {
-      try { if (sessionStorage.getItem("tried_" + v.version)) return; sessionStorage.setItem("tried_" + v.version, "1"); } catch (e) {}
+      try { if (!manual && sessionStorage.getItem("tried_" + v.version)) return; sessionStorage.setItem("tried_" + v.version, "1"); } catch (e) {}
       var go = function () { location.replace(location.pathname + "?v=" + encodeURIComponent(v.version)); };
       if (screen === "quiz") { var iv = setInterval(function () { if (screen !== "quiz") { clearInterval(iv); go(); } }, 2000); }
       else go();
     }
-  }).catch(function () {});
+  }).catch(done);
 }
 setTimeout(checkUpdate, 500);
 addEventListener("online", checkUpdate); addEventListener("offline", showVer);
