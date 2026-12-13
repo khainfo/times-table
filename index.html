@@ -121,7 +121,7 @@
 <div id="app"></div>
 <script>
 "use strict";
-var VERSION = "2.4";
+var VERSION = "2.5";
 var MAX = 12, ROUND = 10;
 var C = { purple: "#7b5cff", green: "#34c759", red: "#ff5a5f", orange: "#ff9f1c", blue: "#4f8cff", grey: "#9e8fb2", pink: "#ff5fa2" };
 var TC = ["#ff6b6b","#ff5fa2","#c86bfa","#8f6bff","#5c7cfa","#38b6ff","#20c997","#40c057","#94d82d","#fcc419","#ff922b","#e8590c"];
@@ -438,7 +438,7 @@ function dayStreak() { var last = get("last_day", 0); return last >= today() - 1
 // ---------- learn: path per table ----------
 var OBJ = ["🍎", "🍓", "🍊", "🍪", "⭐", "🌸", "🐞", "🍩", "🎈", "🐟", "🍇", "🧁"];
 var STEPS = [["👀", "See it", "Groups you can count"], ["🐸", "Hop it", "Count along with the frog"],
-             ["💡", "Trick", "A secret shortcut"], ["🃏", "Flip cards", "Remember a few at a time"]];
+             ["💡", "Trick", "A secret shortcut"], ["🃏", "Flip cards", "Remember a few at a time"], ["🎬", "Music video", "Sing along to the song"]];
 function stepDone(t, s) { return !!get("ls_" + t + "_" + s, false); }
 function setStepDone(t, s) { set("ls_" + t + "_" + s, true); }
 function topBar(back) {
@@ -453,7 +453,7 @@ function showLearn(t) {
   var steps = el("div", {});
   STEPS.forEach(function (s, i) {
     var done = stepDone(t, i);
-    steps.appendChild(el("button", { "class": "step", style: "background:" + TC[t - 1], onclick: function () { Snd.tap(); [learnSee, learnHop, learnTrick, learnFlip][i](t); } }, [
+    steps.appendChild(el("button", { "class": "step", style: "background:" + TC[t - 1], onclick: function () { Snd.tap(); [learnSee, learnHop, learnTrick, learnFlip, learnVideo][i](t); } }, [
       el("span", { "class": "num", text: String(i + 1) }),
       el("span", { "class": "ico", text: s[0] }),
       el("span", { "class": "txt", html: s[1] + "<small>" + s[2] + "</small>" }),
@@ -701,6 +701,15 @@ function learnFlip(t) {
   show([topBar(function () { showLearn(t); }), el("div", { "class": "heading", style: "color:" + TC[t - 1], text: "🃏 Flip cards: " + t + " times table" }),
         prog, card, hint, btns], "flip");
   deal();
+}
+
+// Step 5: Music video (video.html draws the animation and plays the song in code)
+function learnVideo(t) {
+  setStepDone(t, 4);
+  Snd.pause(); // the video has its own music
+  show([topBar(function () { showLearn(t); }), el("div", { "class": "heading", style: "color:" + TC[t - 1], text: "🎬 Music video: " + t + " times table" }),
+    el("iframe", { src: "video.html?app=1&t=" + t, title: "Times table music video", allow: "autoplay", style: "flex:1;width:100%;min-height:470px;border:0;margin-top:8px" })
+  ], "learn");
 }
 
 // Whole table (old Learn screen) with hide-answers game
