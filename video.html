@@ -53,8 +53,8 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--pink)}
 const BPM=104,BEAT=60/BPM,BAR=4*BEAT,INTRO=4,LINE=2,N=10,SKIP=INTRO+LINE*N,END=SKIP+4,DUR=(END+2)*BAR;
 const W=1280,H=720;
 const TXT={
- en:{title:n=>`The ${n} Times Table Song`,intro:n=>`The ${n} times table song!`,go:"Let's go!",sing:"Sing along!",skip:"Skip counting!",done:"Well done!",say:(a,b)=>`${a} times ${b}`,is:c=>`is ${c}!`,lang:"en"},
- ms:{title:n=>`Lagu Sifir ${n}`,intro:n=>`Lagu sifir ${n}!`,go:"Jom!",sing:"Mari menyanyi!",skip:"Kira lompat!",done:"Syabas!",say:(a,b)=>`${a} darab ${b}`,is:c=>`sama dengan ${c}!`,lang:"ms"}};
+ en:{title:n=>`The ${n} Times Table Song`,intro:n=>`The ${n} times table song!`,go:"Let's go!",sing:"Sing along!",skip:"Skip counting!",done:"Well done!",say:(a,b)=>`${a} times ${b} equals`,is:c=>`${c}!`,lang:"en"},
+ ms:{title:n=>`Lagu Sifir ${n}`,intro:n=>`Lagu sifir ${n}!`,go:"Jom!",sing:"Mari menyanyi!",skip:"Kira lompat!",done:"Syabas!",say:(a,b)=>`${a} darab ${b} sama dengan`,is:c=>`${c}!`,lang:"ms"}};
 const HUES=[265,200,330,25,160,285,5,190,45,310,130,220,350];
 const PAL=["#ff3d7f","#ffc53d","#2fb4ff","#4ee07a","#a66bff","#ff8a3d","#22d3c5","#ff5ad1"];
 const qs=new URLSearchParams(location.search);let table=Math.min(12,Math.max(1,+qs.get("t")||2)),lang="en",voiceOn=true;
@@ -115,7 +115,7 @@ function build(){
     MEL.forEach(([bt,L,m])=>A(b0*BAR+bt*BEAT,w=>{tone("square",hz(m),w,L*BEAT*.95,g*.5,{lp:2600,r:.08});tone("triangle",hz(m),w,L*BEAT*.95,g,{r:.08})}));
   }
   S(BAR,T.intro(table));S(3*BAR,T.go);
-  for(let k=1;k<=N;k++){const b=INTRO+LINE*(k-1);S(b*BAR,T.say(table,k));S((b+1)*BAR,T.is(table*k));A((b+1)*BAR,w=>bell(84+[0,2,4,7][k%4],w))}
+  for(let k=1;k<=N;k++){const b=INTRO+LINE*(k-1);S(b*BAR,T.say(k,table));S((b+1)*BAR,T.is(table*k));A((b+1)*BAR,w=>bell(84+[0,2,4,7][k%4],w))}
   for(let i=0;i<N;i++){const t=SKIP*BAR+i*BEAT*1.5;S(t,String(table*(i+1)));A(t,w=>bell(72+[0,2,4,5,7,9,11,12,14,16][i],w,.07))}
   S((SKIP+3)*BAR+3*BEAT,T.done);
   ev.sort((a,b)=>a.t-b.t);events=ev;speech=sp;ei=0;si=0;
@@ -153,7 +153,9 @@ async function start(){
   try{await ac.resume()}catch(e){}
   if(bus)bus.disconnect();
   bus=ac.createGain();bus.connect(comp);
-  build();startAt=ac.currentTime+.15;state="playing";playBtn.textContent=UI("pause");
+  build();startAt=ac.currentTime+.15;
+  // music quieter while the voice sings the table, full again for the ending
+  {const g=bus.gain,a=startAt+INTRO*BAR,e=startAt+END*BAR;g.setValueAtTime(1,a-.6);g.linearRampToValueAtTime(.4,a+.2);g.setValueAtTime(.4,e-.4);g.linearRampToValueAtTime(1,e)}state="playing";playBtn.textContent=UI("pause");
   clearInterval(timer);timer=setInterval(tick,25);
 }
 function stop(){if(bus){bus.disconnect();bus=null}try{speechSynthesis.cancel()}catch(e){}try{window.AndroidVoice&&AndroidVoice.stop()}catch(e){}state="idle";clearInterval(timer);if(ac&&ac.state==="suspended")ac.resume();playBtn.textContent=UI("play")}
@@ -216,7 +218,7 @@ function frame(){
   }
   if(sec.s==="line"){
     const k=sec.i,ans=table*k,slide=ease(age/.35),xo=(1-slide)*500;
-    text(`${table} × ${k} =`,560+xo,100,104,"#fff",{sc:1+pulse*.04});
+    text(`${k} × ${table} =`,560+xo,100,104,"#fff",{sc:1+pulse*.04});
     const ap=pop(age-BAR);
     if(ap>0){g.save();g.translate(940+xo,100);g.scale(ap,ap);g.beginPath();g.roundRect(-110,-70,220,140,40);g.fillStyle="#ffc53d";g.fill();g.lineWidth=9;g.strokeStyle="#2a1d4a";g.stroke();g.restore();text(String(ans),940+xo,104,104,"#fff",{sc:ap})}
     else text("?",940+xo,104,104,"rgba(255,255,255,.55)",{sc:1+pulse*.12});
@@ -235,7 +237,6 @@ function frame(){
         buddy(cx,cy,r,PAL[(i+j)%PAL.length],((t*1.3+i*.37+j*.21)%3)<.08)}
       g.restore();
     }
-    if(age>BAR)text(`${k} × ${table} = ${ans}`,W/2,585,40,"#fff",{sc:ease((age-BAR)/.3),sw:8});
     confetti(940,100,age-BAR,k,46);
   }
   if(sec.s==="skip"||sec.s==="line"){
@@ -254,7 +255,7 @@ function frame(){
   if(sec.s==="end"){
     for(let i=0;i<6;i++)star(W/2+Math.cos(t+i*1.047)*420,380+Math.sin(t+i*1.047)*200,40+pulse*6,t*2+i,PAL[i]);
     text(T.done,W/2,330,150,"#ffc53d",{sc:pop(age)*(1+Math.sin(t*6)*.04),sw:22});
-    text(`${table} × 1 … ${table} × ${N}`,W/2,480,48,"#fff",{sc:pop(age-.4),sw:8});
+    text(`1 × ${table} … ${N} × ${table}`,W/2,480,48,"#fff",{sc:pop(age-.4),sw:8});
     confetti(W/2,330,age,99,90,700);confetti(W/2,330,age-.9,98,70,600);
   }
   if(state!=="playing"){
