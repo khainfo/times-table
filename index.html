@@ -128,7 +128,7 @@
 <div id="app"></div>
 <script>
 "use strict";
-var VERSION = "3.5";
+var VERSION = "3.6";
 var MAX = 12, ROUND = 10;
 var C = { purple: "#7b5cff", green: "#34c759", red: "#ff5a5f", orange: "#ff9f1c", blue: "#4f8cff", grey: "#9e8fb2", pink: "#ff5fa2" };
 var TC = ["#ff6b6b","#ff5fa2","#c86bfa","#8f6bff","#5c7cfa","#38b6ff","#20c997","#40c057","#94d82d","#fcc419","#ff922b","#e8590c"];
@@ -1154,8 +1154,11 @@ function verStatus(mine, latest) {
   if (!LATEST || !navigator.onLine || !latest) return L("checking…", "menyemak…");
   return verAtLeast(mine, latest) ? L("✔ latest", "✔ terkini") : L("⬆ new version " + latest, "⬆ versi baru " + latest);
 }
+var NET_FAIL = false; // last online check could not reach the internet
+function isOffline() { return !navigator.onLine || NET_FAIL; }
 function verText() {
   var apk = apkVersion();
+  if (isOffline()) return L("App ", "Aplikasi ") + VERSION + (apk ? "  ·  APK " + apk : "") + "  ·  " + L("📴 offline mode", "📴 mod luar talian");
   return L("App ", "Aplikasi ") + VERSION + " (" + verStatus(VERSION, LATEST && LATEST.version) + ")" +
     (apk ? "  ·  APK " + apk + " (" + verStatus(apk, LATEST && LATEST.apk) + ")" : "");
 }
@@ -1165,7 +1168,7 @@ function verRow() {
     onclick: function () { Snd.tap(); checkUpdate(true); } });
   return el("div", { "class": "ver" }, [el("span", { id: "verline", text: verText() }), r, el("div", { id: "apkdl" })]);
 }
-function apkOutdated() { var a = apkVersion(); return !!(a && LATEST && LATEST.apk && navigator.onLine && !verAtLeast(a, LATEST.apk)); }
+function apkOutdated() { var a = apkVersion(); return !!(a && LATEST && LATEST.apk && !isOffline() && !verAtLeast(a, LATEST.apk)); }
 function showVer() {
   var e = document.getElementById("verline"); if (e) e.textContent = verText();
   var d = document.getElementById("apkdl"); if (!d) return;
@@ -1195,15 +1198,16 @@ function checkUpdate(manual) {
   var done = function () { var b = document.getElementById("verbtn"); if (b) b.classList.remove("spin"); showVer(); };
   showVer();
   if (location.protocol !== "https:" || !navigator.onLine) { setTimeout(done, 600); return; }
+  NET_FAIL = false;
   fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (v) {
-    LATEST = v; done();
+    LATEST = v; NET_FAIL = false; done();
     if (v && v.version && v.version !== VERSION) {
       try { if (!manual && sessionStorage.getItem("tried_" + v.version)) return; sessionStorage.setItem("tried_" + v.version, "1"); } catch (e) {}
       var go = function () { location.replace(location.pathname + "?v=" + encodeURIComponent(v.version)); };
       if (screen === "quiz") { var iv = setInterval(function () { if (screen !== "quiz") { clearInterval(iv); go(); } }, 2000); }
       else go();
     }
-  }).catch(done);
+  }).catch(function () { if (!LATEST) NET_FAIL = true; done(); });
 }
 setTimeout(checkUpdate, 500);
 addEventListener("online", checkUpdate); addEventListener("offline", showVer);
