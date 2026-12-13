@@ -28,7 +28,8 @@
   .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
   .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
   .tbl { position: relative; height: 100px; font-size: 28px; line-height: 1.1; }
-  .tbl small { display: block; font-size: 19px; letter-spacing: 2px; margin-top: 4px; }
+  .tbl small { display: block; font-size: 14px; letter-spacing: 2px; margin-top: 4px; line-height: 1.15; }
+  .tbl .badge.b2 { right: auto; left: -6px; }
   .tbl .badge { position: absolute; top: -10px; right: -6px; font-size: 30px; text-shadow: none; filter: drop-shadow(0 2px 2px rgba(0,0,0,.25)); }
   .wide { width: 100%; height: 70px; font-size: 22px; margin-top: 14px; }
   .toggle { height: 58px; font-size: 18px; }
@@ -71,10 +72,17 @@
   .card { background: rgba(255,255,255,.9); border-radius: 26px; padding: 18px; box-shadow: 0 8px 0 rgba(0,0,0,.06); }
   .bigsticker { font-size: 110px; text-align: center; line-height: 1.1; }
   .locked { filter: grayscale(1) brightness(1.3); opacity: .35; }
-  .stickers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 10px; }
+  .mcard { display: flex; flex-direction: column; align-items: center; padding: 14px 10px; text-align: center; }
+  .msticker { font-size: 64px; line-height: 1.1; }
+  .mstars { font-size: 28px; color: #ffb300; letter-spacing: 2px; }
+  .mtxt { font-weight: 800; font-size: 14px; min-height: 38px; margin: 4px 0 8px; }
+  .mbtn { width: 100%; min-height: 64px; font-size: 17px; margin-top: auto; }
+  .mbtn small { display: block; font-size: 12px; opacity: .9; }
+  .stickers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 10px; }
   .stk { background: rgba(255,255,255,.9); border-radius: 22px; text-align: center; padding: 10px 4px; box-shadow: 0 5px 0 rgba(0,0,0,.06); }
-  .stk .e { font-size: 52px; }
-  .stk .n { font-weight: 900; font-size: 15px; }
+  .stk .e { font-size: 42px; }
+  .stk .n { font-weight: 900; font-size: 13px; }
+  .stk .m { font-size: 13px; }
   .pop { animation: pop .4s ease; }
   @keyframes pop { 0% { transform: scale(.7); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
   .shake { animation: shake .4s ease; }
@@ -128,7 +136,7 @@
 <div id="app"></div>
 <script>
 "use strict";
-var VERSION = "3.5";
+var VERSION = "3.7";
 var MAX = 12, ROUND = 10;
 var C = { purple: "#7b5cff", green: "#34c759", red: "#ff5a5f", orange: "#ff9f1c", blue: "#4f8cff", grey: "#9e8fb2", pink: "#ff5fa2" };
 var TC = ["#ff6b6b","#ff5fa2","#c86bfa","#8f6bff","#5c7cfa","#38b6ff","#20c997","#40c057","#94d82d","#fcc419","#ff922b","#e8590c"];
@@ -136,7 +144,11 @@ var STICKERS_EN = [["🐶","Puppy"],["🐱","Kitty"],["🐰","Bunny"],["🐼","P
                 ["🐯","Tiger"],["🦁","Lion"],["🐵","Monkey"],["🐧","Penguin"],["🦄","Unicorn"],["🐲","Dragon"]];
 var STICKERS_MS = [["🐶","Anak Anjing"],["🐱","Kucing"],["🐰","Arnab"],["🐼","Panda"],["🦊","Musang"],["🐨","Koala"],
                 ["🐯","Harimau"],["🦁","Singa"],["🐵","Monyet"],["🐧","Penguin"],["🦄","Unikorn"],["🐲","Naga"]];
-var STICKERS = LANG === "ms" ? STICKERS_MS : STICKERS_EN;
+var STICKERS2_EN = [["🐸","Frog"],["🐙","Octopus"],["🦋","Butterfly"],["🐢","Turtle"],["🦉","Owl"],["🐬","Dolphin"],
+                ["🦒","Giraffe"],["🐘","Elephant"],["🦓","Zebra"],["🦜","Parrot"],["🐳","Whale"],["🦖","Dinosaur"]];
+var STICKERS2_MS = [["🐸","Katak"],["🐙","Sotong"],["🦋","Rama-rama"],["🐢","Penyu"],["🦉","Burung Hantu"],["🐬","Lumba-lumba"],
+                ["🦒","Zirafah"],["🐘","Gajah"],["🦓","Kuda Belang"],["🦜","Kakak Tua"],["🐳","Paus"],["🦖","Dinosaur"]];
+var STICKERS = LANG === "ms" ? STICKERS_MS : STICKERS_EN, STICKERS2 = LANG === "ms" ? STICKERS2_MS : STICKERS2_EN;
 var PRAISE_EN = ["Great job!","Awesome!","Super!","You got it!","Brilliant!","Well done!","Fantastic!","Yes! Correct!","Amazing!","Spot on!","You're a star!","Wow, clever!"];
 var COMFORT_EN = ["Almost! Let's remember it.","Good try! Look again.","Oops! You'll get it next time.","No worries, keep going!"];
 var PRAISE_MS = ["Bagus!","Hebat!","Super!","Betul!","Pandai!","Syabas!","Terbaik!","Ya! Betul!","Menakjubkan!","Tepat sekali!","Kamu bintang!","Wah, bijaknya!"];
@@ -148,6 +160,9 @@ var LANG = "ms";
 try { var _st = JSON.parse(localStorage.getItem("tt") || "{}"); if (_st.lang === "en") LANG = "en"; } catch (e) {}
 document.documentElement.lang = LANG;
 function L(en, ms) { return LANG === "ms" ? ms : en; }
+// the word lists above were picked before LANG was read, so pick them again now
+STICKERS = LANG === "ms" ? STICKERS_MS : STICKERS_EN; STICKERS2 = LANG === "ms" ? STICKERS2_MS : STICKERS2_EN;
+PRAISE = LANG === "ms" ? PRAISE_MS : PRAISE_EN; COMFORT = LANG === "ms" ? COMFORT_MS : COMFORT_EN;
 
 // ---------- storage ----------
 var store = {};
@@ -158,8 +173,22 @@ function set(k, v) { store[k] = v; save(); }
 function key(a, b) { return "m_" + Math.min(a, b) + "_" + Math.max(a, b); }
 function miss(a, b) { return get(key(a, b), 0); }
 function record(a, b, ok) { var m = miss(a, b); set(key(a, b), ok ? Math.max(0, m - 1) : Math.min(5, m + 2)); }
-function hasSticker(t) { return !!get("sticker_" + t, false); }
-function stickerCount() { var n = 0; for (var t = 1; t <= MAX; t++) if (hasSticker(t)) n++; return n; }
+// Each table has two quizzes, each with its own stars and sticker: mode 0 = in order, 1 = mixed up
+function mk(m) { return m ? "m" : "o"; }
+function best(t, m) { return get("best_" + mk(m) + "_" + t, 0); }
+function hasSticker(t, m) { return !!get("sticker_" + mk(m) + "_" + t, false); }
+function stk(t, m) { return (m ? STICKERS2 : STICKERS)[t - 1]; }
+function stickerCount() { var n = 0; for (var t = 1; t <= MAX; t++) for (var m = 0; m < 2; m++) if (hasSticker(t, m)) n++; return n; }
+function modeName(m) { return m ? L("🔀 Mixed up", "🔀 Bercampur") : L("🔢 In order", "🔢 Ikut turutan"); }
+// Stars and stickers won before the two modes were split count for "in order"
+(function () {
+  var changed = false;
+  for (var t = 1; t <= MAX; t++) {
+    if (store["best_" + t] !== undefined && store["best_o_" + t] === undefined) { store["best_o_" + t] = store["best_" + t]; changed = true; }
+    if (store["sticker_" + t] && store["sticker_o_" + t] === undefined) { store["sticker_o_" + t] = true; changed = true; }
+  }
+  if (changed) save();
+})();
 function tricky() {
   var l = [];
   for (var a = 1; a <= MAX; a++) for (var b = a; b <= MAX; b++) if (miss(a, b) > 0) l.push([a, b, miss(a, b)]);
@@ -375,7 +404,7 @@ function voiceBtn() {
 function langBtn() {
   var b = btn(LANG === "ms" ? "BM" : "EN", "#fff", "iconbtn langbtn", function () {
     LANG = LANG === "ms" ? "en" : "ms"; set("lang", LANG); document.documentElement.lang = LANG;
-    STICKERS = LANG === "ms" ? STICKERS_MS : STICKERS_EN;
+    STICKERS = LANG === "ms" ? STICKERS_MS : STICKERS_EN; STICKERS2 = LANG === "ms" ? STICKERS2_MS : STICKERS2_EN;
     PRAISE = LANG === "ms" ? PRAISE_MS : PRAISE_EN; COMFORT = LANG === "ms" ? COMFORT_MS : COMFORT_EN;
     if (CUR) CUR(); else b.innerHTML = LANG === "ms" ? "BM" : "EN";
   }, true);
@@ -393,18 +422,19 @@ function musicBtn() {
 // ---------- home ----------
 function showHome() {
   var total = 0;
-  for (var t = 1; t <= MAX; t++) total += get("best_" + t, 0);
+  for (var t = 1; t <= MAX; t++) total += best(t, 0) + best(t, 1);
   var grid = el("div", { "class": "grid3" });
   for (var i = 1; i <= MAX; i++) (function (t) {
-    var label = X + " " + t + "<small>" + starStr(get("best_" + t, 0)) + "</small>" + (hasSticker(t) ? "<span class='badge'>" + STICKERS[t - 1][0] + "</span>" : "");
+    var label = X + " " + t + "<small>" + starStr(best(t, 0)) + "<br>" + starStr(best(t, 1)) + "</small>" +
+      (hasSticker(t, 0) ? "<span class='badge'>" + stk(t, 0)[0] + "</span>" : "") + (hasSticker(t, 1) ? "<span class='badge b2'>" + stk(t, 1)[0] + "</span>" : "");
     grid.appendChild(btn(label, TC[t - 1], "tbl", function () { showTableMenu(t); }));
   })(i);
   var typeMode = get("type_mode", false);
   show([
     el("div", { "class": "top" }, [el("div", { style: "width:150px" }), el("div", { style: "flex:1" }, [el("h1", { text: L("Times Tables", "Sifir") })]), voiceBtn(), langBtn(), musicBtn()]),
     el("div", { "class": "stats" }, [
-      el("span", { "class": "pill", style: "color:#e8a200", text: "★ " + total + " / " + (MAX * 3) }),
-      el("span", { "class": "pill", style: "color:#c2255c", text: "🏆 " + stickerCount() + " / " + MAX }),
+      el("span", { "class": "pill", style: "color:#e8a200", text: "★ " + total + " / " + (MAX * 6) }),
+      el("span", { "class": "pill", style: "color:#c2255c", text: "🏆 " + stickerCount() + " / " + (MAX * 2) }),
       el("span", { "class": "pill", style: "color:#2b8a3e", text: "⭐ " + masteredCount() + " / 78 " + L("facts", "fakta") }),
       dayStreak() > 1 ? el("span", { "class": "pill", style: "color:#e8590c", text: "🔥 " + dayStreak() + " " + L("days", "hari") }) : null
     ]),
@@ -429,20 +459,20 @@ function showHome() {
 
 // ---------- table menu: in order or mixed up ----------
 function showTableMenu(t) {
-  var st = STICKERS[t - 1];
+  function modeCard(m) {
+    var st = stk(t, m), got = hasSticker(t, m);
+    return el("div", { "class": "card mcard" }, [
+      el("div", { "class": "msticker bounce" + (got ? "" : " locked"), text: st[0] }),
+      el("div", { "class": "mstars", text: starStr(best(t, m)) }),
+      el("div", { "class": "mtxt", text: got ? L("You won the " + st[1] + "! 🎉", "Kamu menang " + st[1] + "! 🎉") : L("All 12 right first time wins the " + st[1], "12 betul pada cubaan pertama menang " + st[1]) }),
+      btn(m ? L("🔀 Mixed up", "🔀 Bercampur") : L("🔢 In order", "🔢 Ikut turutan") + "<small>1" + X + t + ", 2" + X + t + ", ...</small>", m ? C.purple : TC[t - 1], "mbtn", function () { startQuiz("table", t, !m); })
+    ]);
+  }
   show([
     el("div", { "class": "top" }, [btn(L("← Home", "← Utama"), C.grey, "home", showHome), el("div", { style: "flex:1" }), voiceBtn(), langBtn(), musicBtn()]),
     el("h1", { style: "font-size:44px;margin-top:10px", text: L("The " + t + " times table", "Sifir " + t) }),
-    el("div", { "class": "card", style: "margin:12px 0" }, [
-      el("div", { "class": "bigsticker bounce" + (hasSticker(t) ? "" : " locked"), text: st[0] }),
-      el("div", { "class": "center", style: "font-weight:900;font-size:19px", text: hasSticker(t)
-        ? L("You won the " + st[1] + " sticker! 🎉", "Kamu menang pelekat " + st[1] + "! 🎉")
-        : L("Get all 12 right first time to win the " + st[1] + " sticker!", "Jawab 12 soalan betul pada cubaan pertama untuk menang pelekat " + st[1] + "!") }),
-      el("div", { "class": "big-stars", style: "font-size:40px", text: starStr(get("best_" + t, 0)) })
-    ]),
-    el("div", { "class": "sub", text: L("How should the questions come?", "Susunan soalan?") }),
-    btn(L("🔢&nbsp; In order (1", "🔢&nbsp; Ikut turutan (1") + X + t + ", 2" + X + t + ", ...)", TC[t - 1], "wide", function () { startQuiz("table", t, true); }),
-    btn(L("🔀&nbsp; Mixed up", "🔀&nbsp; Bercampur"), C.purple, "wide", function () { startQuiz("table", t, false); }),
+    el("div", { "class": "sub", text: L("Two quizzes, two stickers to win!", "Dua kuiz, dua pelekat untuk dimenangi!") }),
+    el("div", { "class": "grid2", style: "margin:10px 0" }, [modeCard(0), modeCard(1)]),
     btn(L("📖&nbsp; Learn it first", "📖&nbsp; Belajar dulu"), C.green, "wide", function () { showLearn(t); })
   ], "menu");
 }
@@ -485,21 +515,22 @@ try { if (window.speechSynthesis) speechSynthesis.addEventListener("voiceschange
 // ---------- stickers ----------
 function showStickers() {
   var grid = el("div", { "class": "stickers" });
-  for (var t = 1; t <= MAX; t++) (function (t) {
-    var got = hasSticker(t);
+  for (var t = 1; t <= MAX; t++) for (var m = 0; m < 2; m++) (function (t, m) {
+    var got = hasSticker(t, m), st = stk(t, m);
     grid.appendChild(el("div", { "class": "stk", onclick: function () { if (!got) showTableMenu(t); else { Snd.cheer(); FX.small(this); } } }, [
-      el("div", { "class": "e" + (got ? "" : " locked"), text: STICKERS[t - 1][0] }),
-      el("div", { "class": "n", style: "color:" + TC[t - 1], text: got ? STICKERS[t - 1][1] : L(X + " " + t + " table", "Sifir " + t) })
+      el("div", { "class": "e" + (got ? "" : " locked"), text: st[0] }),
+      el("div", { "class": "n", style: "color:" + TC[t - 1], text: got ? st[1] : L(X + " " + t, "Sifir " + t) }),
+      el("div", { "class": "m", text: m ? "🔀" : "🔢" })
     ]));
-  })(t);
+  })(t, m);
   var n = stickerCount();
   show([
     el("div", { "class": "top" }, [btn(L("← Home", "← Utama"), C.grey, "home", showHome), el("div", { style: "flex:1" }), voiceBtn(), langBtn(), musicBtn()]),
     el("h1", { text: L("My Stickers", "Pelekat Saya") }),
-    el("div", { "class": "sub", text: n === MAX ? L("You collected them all! Times tables champion! 👑", "Kamu kumpul semuanya! Juara sifir! 👑") : L(n + " of " + MAX + " collected. Get a whole table right to win one!", n + " daripada " + MAX + " dikumpul. Jawab satu sifir dengan betul untuk menang!") }),
+    el("div", { "class": "sub", text: n === MAX * 2 ? L("You collected them all! Times tables champion! 👑", "Kamu kumpul semuanya! Juara sifir! 👑") : L(n + " of " + (MAX * 2) + " collected. Each table has 2: 🔢 in order and 🔀 mixed up!", n + " daripada " + (MAX * 2) + " dikumpul. Setiap sifir ada 2: 🔢 ikut turutan dan 🔀 bercampur!") }),
     grid
   ], "stickers");
-  if (n === MAX) FX.big(["👑", "⭐"]);
+  if (n === MAX * 2) FX.big(["👑", "⭐"]);
 }
 
 // ---------- fact memory (Leitner boxes, shared by Learn, Today and the map) ----------
@@ -805,7 +836,7 @@ function learnFlip(t) {
       el("div", { "class": "center", style: "font-size:22px;font-weight:900;margin:10px 0", text: L("You practised: ", "Kamu berlatih: ") + fresh.map(function (n) { return n + " " + X + " " + t; }).join(", ") }),
       el("div", { "class": "center", style: "font-weight:800", text: left ? L(left + " more facts in this table to learn. Come back for the next 3!", left + " lagi fakta sifir ini untuk dipelajari. Datang lagi untuk 3 seterusnya!") : L("You've practised every fact in this table! Try the quiz to win the sticker.", "Kamu sudah berlatih semua fakta sifir ini! Cuba kuiz untuk menang pelekat.") }),
       left ? btn(L("🃏 Next 3 cards", "🃏 3 kad seterusnya"), TC[t - 1], "wide", function () { learnFlip(t); }) : null,
-      btn(L("🎯 Quiz " + X + t + " (win the " + STICKERS[t - 1][1] + ")", "🎯 Kuiz " + X + t + " (menang " + STICKERS[t - 1][1] + ")"), C.green, "wide", function () { showTableMenu(t); }),
+      btn(L("🎯 Quiz " + X + t + " (win 2 stickers)", "🎯 Kuiz " + X + t + " (menang 2 pelekat)"), C.green, "wide", function () { showTableMenu(t); }),
       btn(L("Back to Learn", "Kembali ke Belajar"), C.grey, "wide", function () { showLearn(t); })
     ], "flipdone");
   }
@@ -1088,8 +1119,9 @@ function showResults() {
   var stars = perfect ? 3 : c >= Math.ceil(n * 0.8) ? 2 : c >= Math.ceil(n * 0.5) ? 1 : 0;
   var newBest = false, newSticker = false;
   if (Q.mode === "table") {
-    if (stars > get("best_" + Q.table, 0)) { set("best_" + Q.table, stars); newBest = true; }
-    if (perfect && !hasSticker(Q.table)) { set("sticker_" + Q.table, true); newSticker = true; }
+    var qm = Q.inOrder ? 0 : 1;
+    if (stars > best(Q.table, qm)) { set("best_" + mk(qm) + "_" + Q.table, stars); newBest = true; }
+    if (perfect && !hasSticker(Q.table, qm)) { set("sticker_" + mk(qm) + "_" + Q.table, true); newSticker = true; }
   }
   markPlayedToday();
   var msg = perfect ? L("PERFECT! 🏆", "SEMPURNA! 🏆") : stars === 2 ? L("Excellent work! 🎉", "Cemerlang! 🎉") : stars === 1 ? L("Good effort! 👍", "Usaha yang baik! 👍") : L("Keep practising! 💪", "Teruskan berlatih! 💪");
@@ -1099,7 +1131,7 @@ function showResults() {
     el("div", { "class": "center", style: "font-size:24px;font-weight:900", text: L(c + " out of " + n + " right first time", c + " daripada " + n + " betul pada cubaan pertama") })
   ];
   if (Q.mode === "table" && perfect) {
-    var st = STICKERS[Q.table - 1];
+    var st = stk(Q.table, qm);
     nodes.push(el("div", { "class": "card", style: "margin-top:14px" }, [
       el("div", { "class": "bigsticker bounce", text: st[0] }),
       el("div", { "class": "center", style: "font-weight:900;font-size:22px;color:#c2255c", text: newSticker
@@ -1107,11 +1139,11 @@ function showResults() {
         : L("You know the whole " + Q.table + " times table! Superstar!", "Kamu tahu seluruh sifir " + Q.table + "! Bintang!") })
     ]));
   } else if (Q.mode === "table") {
-    nodes.push(el("div", { "class": "center", style: "font-weight:800;margin-top:10px", text: L("Get all " + n + " right first time to win the " + STICKERS[Q.table - 1][1] + " sticker ", "Jawab semua " + n + " betul pada cubaan pertama untuk menang pelekat " + STICKERS[Q.table - 1][1] + " ") + STICKERS[Q.table - 1][0] }));
+    nodes.push(el("div", { "class": "center", style: "font-weight:800;margin-top:10px", text: L("Get all " + n + " right first time to win the " + stk(Q.table, qm)[1] + " sticker ", "Jawab semua " + n + " betul pada cubaan pertama untuk menang pelekat " + stk(Q.table, qm)[1] + " ") + stk(Q.table, qm)[0] }));
   }
   if (Q.mode === "today") nodes.push(el("div", { "class": "center", style: "font-size:20px;font-weight:900;color:#2b8a3e;margin-top:8px", text: "⭐ " + masteredCount() + L(" of 78 facts mastered", " daripada 78 fakta dikuasai") + (dayStreak() > 1 ? "  ·  🔥 " + dayStreak() + L(" days in a row!", " hari berturut-turut!") : "") }));
   if (Q.best >= 3) nodes.push(el("div", { "class": "center", style: "font-size:20px;font-weight:900;color:#ff7a00;margin-top:8px", text: L("Best streak: 🔥 ", "Rekod terbaik: 🔥 ") + Q.best }));
-  if (newBest && !perfect) nodes.push(el("div", { "class": "center", style: "font-size:20px;font-weight:900;color:" + C.green + ";margin-top:6px", text: L("New best for the " + Q.table + " times table!", "Rekod baru untuk sifir " + Q.table + "!") }));
+  if (newBest && !perfect) nodes.push(el("div", { "class": "center", style: "font-size:20px;font-weight:900;color:" + C.green + ";margin-top:6px", text: L("New best for the " + Q.table + " times table ", "Rekod baru untuk sifir " + Q.table + " ") + "(" + modeName(qm) + ")!" }));
   if (Q.missed.length) {
     nodes.push(el("div", { "class": "center", style: "font-size:20px;font-weight:900;color:" + C.red + ";margin-top:14px", text: L("Let's remember these:", "Jom ingat yang ini:") }));
     Q.missed.forEach(function (f) { nodes.push(el("div", { "class": "fact", text: f[0] + " " + X + " " + f[1] + " = " + (f[0] * f[1]) })); });
@@ -1124,8 +1156,8 @@ function showResults() {
   show(nodes, "results");
   if (perfect) {
     Snd.fanfare();
-    FX.big(Q.mode === "table" ? [STICKERS[Q.table - 1][0], "⭐"] : ["⭐", "🎉"]);
-    speak(newSticker ? L("Perfect! You won the " + STICKERS[Q.table - 1][1] + " sticker!", "Sempurna! Kamu menang pelekat " + STICKERS[Q.table - 1][1] + "!") : L("Perfect! Amazing work!", "Sempurna! Hebat sekali!"));
+    FX.big(Q.mode === "table" ? [stk(Q.table, qm)[0], "⭐"] : ["⭐", "🎉"]);
+    speak(newSticker ? L("Perfect! You won the " + stk(Q.table, qm)[1] + " sticker!", "Sempurna! Kamu menang pelekat " + stk(Q.table, qm)[1] + "!") : L("Perfect! Amazing work!", "Sempurna! Hebat sekali!"));
   } else if (stars > 0) { Snd.cheer(); FX.small(null); speak(stars === 2 ? L("Excellent work!", "Cemerlang!") : L("Good effort!", "Usaha yang baik!")); }
 }
 
@@ -1154,8 +1186,11 @@ function verStatus(mine, latest) {
   if (!LATEST || !navigator.onLine || !latest) return L("checking…", "menyemak…");
   return verAtLeast(mine, latest) ? L("✔ latest", "✔ terkini") : L("⬆ new version " + latest, "⬆ versi baru " + latest);
 }
+var NET_FAIL = false; // last online check could not reach the internet
+function isOffline() { return !navigator.onLine || NET_FAIL; }
 function verText() {
   var apk = apkVersion();
+  if (isOffline()) return L("App ", "Aplikasi ") + VERSION + (apk ? "  ·  APK " + apk : "") + "  ·  " + L("📴 offline mode", "📴 mod luar talian");
   return L("App ", "Aplikasi ") + VERSION + " (" + verStatus(VERSION, LATEST && LATEST.version) + ")" +
     (apk ? "  ·  APK " + apk + " (" + verStatus(apk, LATEST && LATEST.apk) + ")" : "");
 }
@@ -1165,7 +1200,7 @@ function verRow() {
     onclick: function () { Snd.tap(); checkUpdate(true); } });
   return el("div", { "class": "ver" }, [el("span", { id: "verline", text: verText() }), r, el("div", { id: "apkdl" })]);
 }
-function apkOutdated() { var a = apkVersion(); return !!(a && LATEST && LATEST.apk && navigator.onLine && !verAtLeast(a, LATEST.apk)); }
+function apkOutdated() { var a = apkVersion(); return !!(a && LATEST && LATEST.apk && !isOffline() && !verAtLeast(a, LATEST.apk)); }
 function showVer() {
   var e = document.getElementById("verline"); if (e) e.textContent = verText();
   var d = document.getElementById("apkdl"); if (!d) return;
@@ -1195,15 +1230,16 @@ function checkUpdate(manual) {
   var done = function () { var b = document.getElementById("verbtn"); if (b) b.classList.remove("spin"); showVer(); };
   showVer();
   if (location.protocol !== "https:" || !navigator.onLine) { setTimeout(done, 600); return; }
+  NET_FAIL = false;
   fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (v) {
-    LATEST = v; done();
+    LATEST = v; NET_FAIL = false; done();
     if (v && v.version && v.version !== VERSION) {
       try { if (!manual && sessionStorage.getItem("tried_" + v.version)) return; sessionStorage.setItem("tried_" + v.version, "1"); } catch (e) {}
       var go = function () { location.replace(location.pathname + "?v=" + encodeURIComponent(v.version)); };
       if (screen === "quiz") { var iv = setInterval(function () { if (screen !== "quiz") { clearInterval(iv); go(); } }, 2000); }
       else go();
     }
-  }).catch(done);
+  }).catch(function () { if (!LATEST) NET_FAIL = true; done(); });
 }
 setTimeout(checkUpdate, 500);
 addEventListener("online", checkUpdate); addEventListener("offline", showVer);
