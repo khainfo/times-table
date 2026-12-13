@@ -31,7 +31,7 @@ label{display:flex;gap:8px;align-items:center;font-weight:600;min-height:44px}
 input[type=checkbox]{width:22px;height:22px;accent-color:var(--pink)}
 .lbl{font-weight:600;margin-right:4px}
 .note{font-size:14px;opacity:.75;margin-top:14px}
-.app body{background:transparent;color:#4a3b5c}.app main{padding:0}.app h1,.app main>p:first-of-type,.app #fs,.app .note{display:none}.app .stage{border-radius:14px}.app .bar{gap:10px 14px;margin-top:12px}.app .chips button{width:40px;min-height:40px}.app button{background:#fff;border-color:#eadcc0;color:#4a3b5c}
+.app body{background:transparent;color:#4a3b5c}.app main{padding:0}.app h1,.app main>p:first-of-type,.app #fs,.app #langwrap,.app .note{display:none}.app .stage{border-radius:14px}.app .bar{gap:10px 14px;margin-top:12px}.app .chips button{width:40px;min-height:40px}.app button{background:#fff;border-color:#eadcc0;color:#4a3b5c}
 </style>
 </head>
 <body>
@@ -41,9 +41,9 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--pink)}
 <div class="stage" id="stage"><canvas id="cv" aria-label="Animated times table music video"></canvas></div>
 <div class="bar">
   <button id="play">Play</button>
-  <div><span class="lbl">Table</span><div class="chips" id="chips"></div></div>
-  <div><span class="lbl">Language</span><div class="seg" id="lang"><button data-l="en" aria-pressed="true">English</button><button data-l="ms" aria-pressed="false">Bahasa Melayu</button></div></div>
-  <label><input type="checkbox" id="voice" checked> Voice</label>
+  <div><span class="lbl" id="tlbl">Table</span><div class="chips" id="chips"></div></div>
+  <div id="langwrap"><span class="lbl">Language</span><div class="seg" id="lang"><button data-l="en" aria-pressed="true">English</button><button data-l="ms" aria-pressed="false">Bahasa Melayu</button></div></div>
+  <label><input type="checkbox" id="voice" checked> <span id="vlbl">Voice</span></label>
   <button id="fs">Full screen</button>
 </div>
 <p class="note">The singing voice comes from your device's own text-to-speech, so it sounds different on each phone or computer. Tap the video to pause.</p>
@@ -59,9 +59,13 @@ const HUES=[265,200,330,25,160,285,5,190,45,310,130,220,350];
 const PAL=["#ff3d7f","#ffc53d","#2fb4ff","#4ee07a","#a66bff","#ff8a3d","#22d3c5","#ff5ad1"];
 const qs=new URLSearchParams(location.search);let table=Math.min(12,Math.max(1,+qs.get("t")||2)),lang="en",voiceOn=true;
 try{if(localStorage.getItem("mv_lang")==="ms")lang="ms"}catch(e){}
+if(qs.get("lang")==="ms"||qs.get("lang")==="en")lang=qs.get("lang");
 if(!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath()};
 let ac=null,bus=null,comp=null,an=null,noise=null,startAt=0,state="idle",events=[],ei=0,speech=[],si=0,timer=null,fdata=null;
 
+const UIW={en:{play:"Play",pause:"Pause",resume:"Resume",again:"Play again",table:"Table",voice:"Voice"},ms:{play:"Main",pause:"Jeda",resume:"Sambung",again:"Main lagi",table:"Sifir",voice:"Suara"}};
+const UI=k=>UIW[lang][k];
+function applyUI(){const pb=document.getElementById("play");pb.textContent=UI(state==="playing"?"pause":state==="paused"?"resume":state==="done"?"again":"play");document.getElementById("tlbl").textContent=UI("table");document.getElementById("vlbl").textContent=UI("voice")}
 /* ---------- sound ---------- */
 const hz=m=>440*2**((m-69)/12);
 function initAudio(){
@@ -142,21 +146,21 @@ function tick(){
   while(ei<events.length&&startAt+events[ei].t<ahead){const e=events[ei++];const w=startAt+e.t;if(w>ac.currentTime-.05)e.f(Math.max(w,ac.currentTime))}
   const t=now();
   while(si<speech.length&&speech[si].t<=t+.06){const s=speech[si++];if(t-s.t<.4)say(s.s)}
-  if(t>=DUR){state="done";playBtn.textContent="Play again"}
+  if(t>=DUR){state="done";playBtn.textContent=UI("again")}
 }
 async function start(){
   if(!ac)initAudio();
   try{await ac.resume()}catch(e){}
   if(bus)bus.disconnect();
   bus=ac.createGain();bus.connect(comp);
-  build();startAt=ac.currentTime+.15;state="playing";playBtn.textContent="Pause";
+  build();startAt=ac.currentTime+.15;state="playing";playBtn.textContent=UI("pause");
   clearInterval(timer);timer=setInterval(tick,25);
 }
-function stop(){if(bus){bus.disconnect();bus=null}try{speechSynthesis.cancel()}catch(e){}try{window.AndroidVoice&&AndroidVoice.stop()}catch(e){}state="idle";clearInterval(timer);if(ac&&ac.state==="suspended")ac.resume();playBtn.textContent="Play"}
+function stop(){if(bus){bus.disconnect();bus=null}try{speechSynthesis.cancel()}catch(e){}try{window.AndroidVoice&&AndroidVoice.stop()}catch(e){}state="idle";clearInterval(timer);if(ac&&ac.state==="suspended")ac.resume();playBtn.textContent=UI("play")}
 async function toggle(){
   if(state==="idle"||state==="done")return start();
-  if(state==="playing"){state="paused";await ac.suspend();try{speechSynthesis.cancel()}catch(e){}try{window.AndroidVoice&&AndroidVoice.stop()}catch(e){}playBtn.textContent="Resume"}
-  else if(state==="paused"){await ac.resume();state="playing";playBtn.textContent="Pause"}
+  if(state==="playing"){state="paused";await ac.suspend();try{speechSynthesis.cancel()}catch(e){}try{window.AndroidVoice&&AndroidVoice.stop()}catch(e){}playBtn.textContent=UI("resume")}
+  else if(state==="paused"){await ac.resume();state="playing";playBtn.textContent=UI("pause")}
 }
 
 /* ---------- drawing ---------- */
@@ -266,12 +270,13 @@ function frame(){
 const playBtn=document.getElementById("play"),chips=document.getElementById("chips");
 chips.innerHTML=Array.from({length:12},(_,i)=>`<button data-n="${i+1}" aria-pressed="${i+1===table}">${i+1}</button>`).join("");
 chips.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;table=+b.dataset.n;chips.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));stop()});
-document.getElementById("lang").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;lang=b.dataset.l;try{localStorage.setItem("mv_lang",lang)}catch(e){}document.querySelectorAll("#lang button").forEach(x=>x.setAttribute("aria-pressed",x===b));stop()});
+document.getElementById("lang").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;lang=b.dataset.l;try{localStorage.setItem("mv_lang",lang)}catch(e){}document.querySelectorAll("#lang button").forEach(x=>x.setAttribute("aria-pressed",x===b));stop();applyUI()});
 document.getElementById("voice").addEventListener("change",e=>{voiceOn=e.target.checked;if(!voiceOn)try{speechSynthesis.cancel()}catch(_){}});
 playBtn.addEventListener("click",toggle);cv.addEventListener("click",toggle);
 document.getElementById("fs").addEventListener("click",()=>{try{const p=document.fullscreenElement?document.exitFullscreen():stage.requestFullscreen();p&&p.catch&&p.catch(()=>{})}catch(e){}});
 document.addEventListener("keydown",e=>{if(e.code==="Space"&&e.target.tagName!=="BUTTON"){e.preventDefault();toggle()}});
 document.querySelectorAll("#lang button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.l===lang));
+applyUI();
 document.fonts&&document.fonts.load('800 40px "Baloo 2"');
 resize();requestAnimationFrame(frame);
 }

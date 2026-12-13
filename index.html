@@ -36,6 +36,7 @@
   .top .home { background: #9e8fb2; font-size: 16px; height: 46px; padding: 0 14px; }
   .top .prog { flex: 1; text-align: center; font-weight: 800; font-size: 18px; }
   .top .streak { min-width: 60px; text-align: right; color: #ff7a00; font-weight: 900; font-size: 22px; }
+  .langbtn { font-size: 17px !important; font-weight: 900; }
   .iconbtn { background: #fff; color: #333; width: 46px; height: 46px; padding: 0; font-size: 22px; border-radius: 50%; text-shadow: none; }
   .dots { display: flex; justify-content: center; gap: 5px; margin: 8px 0 4px; flex-wrap: wrap; }
   .dots i { width: 16px; height: 16px; border-radius: 50%; background: rgba(255,255,255,.9); box-shadow: inset 0 0 0 2px #d9cfe6; }
@@ -121,15 +122,26 @@
 <div id="app"></div>
 <script>
 "use strict";
-var VERSION = "2.6";
+var VERSION = "2.7";
 var MAX = 12, ROUND = 10;
 var C = { purple: "#7b5cff", green: "#34c759", red: "#ff5a5f", orange: "#ff9f1c", blue: "#4f8cff", grey: "#9e8fb2", pink: "#ff5fa2" };
 var TC = ["#ff6b6b","#ff5fa2","#c86bfa","#8f6bff","#5c7cfa","#38b6ff","#20c997","#40c057","#94d82d","#fcc419","#ff922b","#e8590c"];
-var STICKERS = [["🐶","Puppy"],["🐱","Kitty"],["🐰","Bunny"],["🐼","Panda"],["🦊","Fox"],["🐨","Koala"],
+var STICKERS_EN = [["🐶","Puppy"],["🐱","Kitty"],["🐰","Bunny"],["🐼","Panda"],["🦊","Fox"],["🐨","Koala"],
                 ["🐯","Tiger"],["🦁","Lion"],["🐵","Monkey"],["🐧","Penguin"],["🦄","Unicorn"],["🐲","Dragon"]];
-var PRAISE = ["Great job!","Awesome!","Super!","You got it!","Brilliant!","Well done!","Fantastic!","Yes! Correct!","Amazing!","Spot on!","You're a star!","Wow, clever!"];
-var COMFORT = ["Almost! Let's remember it.","Good try! Look again.","Oops! You'll get it next time.","No worries, keep going!"];
+var STICKERS_MS = [["🐶","Anak Anjing"],["🐱","Kucing"],["🐰","Arnab"],["🐼","Panda"],["🦊","Musang"],["🐨","Koala"],
+                ["🐯","Harimau"],["🦁","Singa"],["🐵","Monyet"],["🐧","Penguin"],["🦄","Unikorn"],["🐲","Naga"]];
+var STICKERS = LANG === "ms" ? STICKERS_MS : STICKERS_EN;
+var PRAISE_EN = ["Great job!","Awesome!","Super!","You got it!","Brilliant!","Well done!","Fantastic!","Yes! Correct!","Amazing!","Spot on!","You're a star!","Wow, clever!"];
+var COMFORT_EN = ["Almost! Let's remember it.","Good try! Look again.","Oops! You'll get it next time.","No worries, keep going!"];
+var PRAISE_MS = ["Bagus!","Hebat!","Super!","Betul!","Pandai!","Syabas!","Terbaik!","Ya! Betul!","Menakjubkan!","Tepat sekali!","Kamu bintang!","Wah, bijaknya!"];
+var COMFORT_MS = ["Hampir! Jom ingat.","Cubaan yang baik! Lihat semula.","Alamak! Lain kali boleh.","Tak apa, teruskan!"];
+var PRAISE = LANG === "ms" ? PRAISE_MS : PRAISE_EN, COMFORT = LANG === "ms" ? COMFORT_MS : COMFORT_EN;
 var X = "×";
+// ---------- language (Malay default) ----------
+var LANG = "ms";
+try { var _st = JSON.parse(localStorage.getItem("tt") || "{}"); if (_st.lang === "en") LANG = "en"; } catch (e) {}
+document.documentElement.lang = LANG;
+function L(en, ms) { return LANG === "ms" ? ms : en; }
 
 // ---------- storage ----------
 var store = {};
@@ -246,9 +258,9 @@ document.addEventListener("visibilitychange", function () { if (document.hidden)
 function speak(text) {
   try {
     if (!get("voice", true)) return;
-    if (window.AndroidVoice) { AndroidVoice.speak(String(text), "en", 1.0, 1.3); return; } // Android app: phone's own voice
+    if (window.AndroidVoice) { AndroidVoice.speak(String(text), LANG, 1.0, 1.3); return; } // Android app: phone's own voice
     if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
-    var u = new SpeechSynthesisUtterance(text); u.rate = 1.05; u.pitch = 1.3; u.volume = 0.9;
+    var u = new SpeechSynthesisUtterance(text); u.lang = LANG === "ms" ? "ms-MY" : "en-US"; u.rate = 1.05; u.pitch = 1.3; u.volume = 0.9;
     speechSynthesis.cancel(); speechSynthesis.speak(u);
   } catch (e) {}
 }
@@ -325,6 +337,16 @@ function show(nodes, name) {
   if (name !== "home" && history.state !== "inner") history.pushState("inner", "");
 }
 window.addEventListener("popstate", function () { if (screen !== "home") showHome(); });
+function langBtn() {
+  var b = btn(LANG === "ms" ? "BM" : "EN", "#fff", "iconbtn langbtn", function () {
+    LANG = LANG === "ms" ? "en" : "ms"; set("lang", LANG); document.documentElement.lang = LANG;
+    STICKERS = LANG === "ms" ? STICKERS_MS : STICKERS_EN;
+    PRAISE = LANG === "ms" ? PRAISE_MS : PRAISE_EN; COMFORT = LANG === "ms" ? COMFORT_MS : COMFORT_EN;
+    if (CUR) CUR(); else b.innerHTML = LANG === "ms" ? "BM" : "EN";
+  }, true);
+  b.title = "Bahasa / Language";
+  return b;
+}
 function musicBtn() {
   var b = btn(Snd.musicOn() ? "🎵" : "🔇", "#fff", "iconbtn", function () {
     var on = Snd.toggleMusic(); b.innerHTML = on ? "🎵" : "🔇";
@@ -344,29 +366,29 @@ function showHome() {
   })(i);
   var typeMode = get("type_mode", false);
   show([
-    el("div", { "class": "top" }, [el("div", { style: "width:46px" }), el("div", { style: "flex:1" }, [el("h1", { text: "Times Tables" })]), musicBtn()]),
+    el("div", { "class": "top" }, [el("div", { style: "width:98px" }), el("div", { style: "flex:1" }, [el("h1", { text: L("Times Tables", "Sifir") })]), langBtn(), musicBtn()]),
     el("div", { "class": "stats" }, [
       el("span", { "class": "pill", style: "color:#e8a200", text: "★ " + total + " / " + (MAX * 3) }),
       el("span", { "class": "pill", style: "color:#c2255c", text: "🏆 " + stickerCount() + " / " + MAX }),
-      el("span", { "class": "pill", style: "color:#2b8a3e", text: "⭐ " + masteredCount() + " / 78 facts" }),
-      dayStreak() > 1 ? el("span", { "class": "pill", style: "color:#e8590c", text: "🔥 " + dayStreak() + " days" }) : null
+      el("span", { "class": "pill", style: "color:#2b8a3e", text: "⭐ " + masteredCount() + " / 78 " + L("facts", "fakta") }),
+      dayStreak() > 1 ? el("span", { "class": "pill", style: "color:#e8590c", text: "🔥 " + dayStreak() + " " + L("days", "hari") }) : null
     ]),
-    btn("⏰&nbsp; Today's 5 minutes" + (get("last_day", 0) === today() ? " ✔" : ""), C.purple, "wide", function () { startQuiz("today", 0); }),
-    el("div", { "class": "sub", style: "margin-top:16px", text: "Or pick a table to practise" }),
+    btn(L("⏰&nbsp; Today's 5 minutes", "⏰&nbsp; 5 minit hari ini") + (get("last_day", 0) === today() ? " ✔" : ""), C.purple, "wide", function () { startQuiz("today", 0); }),
+    el("div", { "class": "sub", style: "margin-top:16px", text: L("Or pick a table to practise", "Atau pilih sifir untuk berlatih") }),
     grid,
-    btn("🎲&nbsp; Mixed: all tables", C.blue, "wide", function () { startQuiz("mixed", 0); }),
-    btn("🧠&nbsp; Tricky ones (" + tricky().length + ")", C.red, "wide", function () { startQuiz("tricky", 0); }),
+    btn(L("🎲&nbsp; Mixed: all tables", "🎲&nbsp; Campur: semua sifir"), C.blue, "wide", function () { startQuiz("mixed", 0); }),
+    btn(L("🧠&nbsp; Tricky ones (", "🧠&nbsp; Yang susah (") + tricky().length + ")", C.red, "wide", function () { startQuiz("tricky", 0); }),
     el("div", { "class": "grid2" }, [
-      btn("📖 Learn", C.green, "wide", function () { showLearn(get("last_learn", 1)); }),
-      btn("🗺️ Facts map", C.orange, "wide", showMap)
+      btn(L("📖 Learn", "📖 Belajar"), C.green, "wide", function () { showLearn(get("last_learn", 1)); }),
+      btn(L("🗺️ Facts map", "🗺️ Peta fakta"), C.orange, "wide", showMap)
     ]),
-    btn("🏆&nbsp; My stickers", C.pink, "wide", showStickers),
-    el("div", { "class": "sub", style: "margin-top:18px", text: "How do you want to answer?" }),
+    btn(L("🏆&nbsp; My stickers", "🏆&nbsp; Pelekat saya"), C.pink, "wide", showStickers),
+    el("div", { "class": "sub", style: "margin-top:18px", text: L("How do you want to answer?", "Bagaimana mahu jawab?") }),
     el("div", { "class": "grid2" }, [
-      btn("Pick an answer", typeMode ? C.grey : C.orange, "toggle", function () { set("type_mode", false); showHome(); }),
-      btn("Type the answer", typeMode ? C.orange : C.grey, "toggle", function () { set("type_mode", true); showHome(); })
+      btn(L("Pick an answer", "Pilih jawapan"), typeMode ? C.grey : C.orange, "toggle", function () { set("type_mode", false); showHome(); }),
+      btn(L("Type the answer", "Taip jawapan"), typeMode ? C.orange : C.grey, "toggle", function () { set("type_mode", true); showHome(); })
     ]),
-    el("div", { "class": "ver", text: "Version " + VERSION })
+    el("div", { "class": "ver", text: L("Version ", "Versi ") + VERSION })
   ], "home");
 }
 
@@ -374,19 +396,19 @@ function showHome() {
 function showTableMenu(t) {
   var st = STICKERS[t - 1];
   show([
-    el("div", { "class": "top" }, [btn("← Home", C.grey, "home", showHome), el("div", { style: "flex:1" }), musicBtn()]),
-    el("h1", { style: "font-size:44px;margin-top:10px", text: "The " + t + " times table" }),
+    el("div", { "class": "top" }, [btn(L("← Home", "← Utama"), C.grey, "home", showHome), el("div", { style: "flex:1" }), langBtn(), musicBtn()]),
+    el("h1", { style: "font-size:44px;margin-top:10px", text: L("The " + t + " times table", "Sifir " + t) }),
     el("div", { "class": "card", style: "margin:12px 0" }, [
       el("div", { "class": "bigsticker bounce" + (hasSticker(t) ? "" : " locked"), text: st[0] }),
       el("div", { "class": "center", style: "font-weight:900;font-size:19px", text: hasSticker(t)
-        ? "You won the " + st[1] + " sticker! 🎉"
-        : "Get all 12 right first time to win the " + st[1] + " sticker!" }),
+        ? L("You won the " + st[1] + " sticker! 🎉", "Kamu menang pelekat " + st[1] + "! 🎉")
+        : L("Get all 12 right first time to win the " + st[1] + " sticker!", "Jawab 12 soalan betul pada cubaan pertama untuk menang pelekat " + st[1] + "!") }),
       el("div", { "class": "big-stars", style: "font-size:40px", text: starStr(get("best_" + t, 0)) })
     ]),
-    el("div", { "class": "sub", text: "How should the questions come?" }),
-    btn("🔢&nbsp; In order (1" + X + t + ", 2" + X + t + ", ...)", TC[t - 1], "wide", function () { startQuiz("table", t, true); }),
-    btn("🔀&nbsp; Mixed up", C.purple, "wide", function () { startQuiz("table", t, false); }),
-    btn("📖&nbsp; Learn it first", C.green, "wide", function () { showLearn(t); })
+    el("div", { "class": "sub", text: L("How should the questions come?", "Susunan soalan?") }),
+    btn(L("🔢&nbsp; In order (1", "🔢&nbsp; Ikut turutan (1") + X + t + ", 2" + X + t + ", ...)", TC[t - 1], "wide", function () { startQuiz("table", t, true); }),
+    btn(L("🔀&nbsp; Mixed up", "🔀&nbsp; Bercampur"), C.purple, "wide", function () { startQuiz("table", t, false); }),
+    btn(L("📖&nbsp; Learn it first", "📖&nbsp; Belajar dulu"), C.green, "wide", function () { showLearn(t); })
   ], "menu");
 }
 
@@ -397,14 +419,14 @@ function showStickers() {
     var got = hasSticker(t);
     grid.appendChild(el("div", { "class": "stk", onclick: function () { if (!got) showTableMenu(t); else { Snd.cheer(); FX.small(this); } } }, [
       el("div", { "class": "e" + (got ? "" : " locked"), text: STICKERS[t - 1][0] }),
-      el("div", { "class": "n", style: "color:" + TC[t - 1], text: got ? STICKERS[t - 1][1] : X + " " + t + " table" })
+      el("div", { "class": "n", style: "color:" + TC[t - 1], text: got ? STICKERS[t - 1][1] : L(X + " " + t + " table", "Sifir " + t) })
     ]));
   })(t);
   var n = stickerCount();
   show([
-    el("div", { "class": "top" }, [btn("← Home", C.grey, "home", showHome), el("div", { style: "flex:1" }), musicBtn()]),
-    el("h1", { text: "My Stickers" }),
-    el("div", { "class": "sub", text: n === MAX ? "You collected them all! Times tables champion! 👑" : n + " of " + MAX + " collected. Get a whole table right to win one!" }),
+    el("div", { "class": "top" }, [btn(L("← Home", "← Utama"), C.grey, "home", showHome), el("div", { style: "flex:1" }), langBtn(), musicBtn()]),
+    el("h1", { text: L("My Stickers", "Pelekat Saya") }),
+    el("div", { "class": "sub", text: n === MAX ? L("You collected them all! Times tables champion! 👑", "Kamu kumpul semuanya! Juara sifir! 👑") : L(n + " of " + MAX + " collected. Get a whole table right to win one!", n + " daripada " + MAX + " dikumpul. Jawab satu sifir dengan betul untuk menang!") }),
     grid
   ], "stickers");
   if (n === MAX) FX.big(["👑", "⭐"]);
@@ -439,12 +461,15 @@ function dayStreak() { var last = get("last_day", 0); return last >= today() - 1
 
 // ---------- learn: path per table ----------
 var OBJ = ["🍎", "🍓", "🍊", "🍪", "⭐", "🌸", "🐞", "🍩", "🎈", "🐟", "🍇", "🧁"];
-var STEPS = [["👀", "See it", "Groups you can count"], ["🐸", "Hop it", "Count along with the frog"],
-             ["💡", "Trick", "A secret shortcut"], ["🃏", "Flip cards", "Remember a few at a time"], ["🎬", "Music video", "Sing along to the song"]];
+function STEPS() {
+  return [["👀", L("See it", "Lihat"), L("Groups you can count", "Kumpulan yang boleh dikira")], ["🐸", L("Hop it", "Lompat"), L("Count along with the frog", "Kira bersama katak")],
+          ["💡", L("Trick", "Petua"), L("A secret shortcut", "Jalan pintas rahsia")], ["🃏", L("Flip cards", "Kad imbas"), L("Remember a few at a time", "Ingat sedikit demi sedikit")],
+          ["🎬", L("Music video", "Video muzik"), L("Sing along to the song", "Nyanyi bersama lagu")]];
+}
 function stepDone(t, s) { return !!get("ls_" + t + "_" + s, false); }
 function setStepDone(t, s) { set("ls_" + t + "_" + s, true); }
 function topBar(back) {
-  return el("div", { "class": "top" }, [btn("← " + (back ? "Back" : "Home"), C.grey, "home", back || showHome), el("div", { style: "flex:1" }), musicBtn()]);
+  return el("div", { "class": "top" }, [btn("← " + (back ? L("Back", "Kembali") : L("Home", "Utama")), C.grey, "home", back || showHome), el("div", { style: "flex:1" }), langBtn(), musicBtn()]);
 }
 function showLearn(t) {
   set("last_learn", t);
@@ -453,7 +478,7 @@ function showLearn(t) {
     sel.appendChild(btn(X + n + (stepDone(n, 3) ? "<br><span style='font-size:12px'>✔</span>" : ""), n === t ? TC[n - 1] : C.grey, "", function () { showLearn(n); }));
   });
   var steps = el("div", {});
-  STEPS.forEach(function (s, i) {
+  STEPS().forEach(function (s, i) {
     var done = stepDone(t, i);
     steps.appendChild(el("button", { "class": "step", style: "background:" + TC[t - 1], onclick: function () { Snd.tap(); [learnSee, learnHop, learnTrick, learnFlip, learnVideo][i](t); } }, [
       el("span", { "class": "num", text: String(i + 1) }),
@@ -464,13 +489,13 @@ function showLearn(t) {
   });
   show([
     topBar(),
-    el("div", { "class": "center", style: "font-weight:800;font-size:14px;margin:2px 0", text: "Easiest first: start on the left and work right" }),
+    el("div", { "class": "center", style: "font-weight:800;font-size:14px;margin:2px 0", text: L("Easiest first: start on the left and work right", "Paling mudah dulu: mula dari kiri ke kanan") }),
     sel,
-    el("h1", { style: "font-size:30px", text: "Learn the " + t + " times table" }),
+    el("h1", { style: "font-size:30px", text: L("Learn the " + t + " times table", "Belajar sifir " + t) }),
     steps,
     el("div", { "class": "row2", style: "margin-top:12px" }, [
-      btn("📋 Whole table", C.orange, "", function () { learnSheet(t); }),
-      btn("🎯 Quiz " + X + t, C.green, "", function () { showTableMenu(t); })
+      btn(L("📋 Whole table", "📋 Seluruh sifir"), C.orange, "", function () { learnSheet(t); }),
+      btn(L("🎯 Quiz ", "🎯 Kuiz ") + X + t, C.green, "", function () { showTableMenu(t); })
     ])
   ], "learn");
 }
@@ -488,7 +513,7 @@ function learnSee(t, b0) {
     clearInterval(anim);
     title.textContent = b + " " + X + " " + t + " = ?";
     title.style.color = C.purple;
-    caption.textContent = b + (b === 1 ? " group" : " groups") + " of " + t;
+    caption.textContent = L(b + (b === 1 ? " group" : " groups") + " of " + t, b + " kumpulan " + t);
     stage.innerHTML = "";
     var size = Math.max(14, Math.min(34, Math.floor((Math.min(innerWidth, 560) - 130) / t)));
     var rows = [];
@@ -513,9 +538,9 @@ function learnSee(t, b0) {
         Snd.correct(0);
       }
     }, Math.max(180, 450 - b * 20));
-    nxt.innerHTML = b < MAX ? "▶" : "Next step ➜";
+    nxt.innerHTML = b < MAX ? "▶" : L("Next step ➜", "Langkah seterusnya ➜");
   }
-  show([topBar(function () { showLearn(t); }), el("div", { "class": "heading", style: "color:" + TC[t - 1], text: "👀 See it: the " + t + " times table" }),
+  show([topBar(function () { showLearn(t); }), el("div", { "class": "heading", style: "color:" + TC[t - 1], text: L("👀 See it: the " + t + " times table", "👀 Lihat: sifir " + t) }),
         title, caption, stage, el("div", { "class": "row2" }, [prev, nxt])], "see");
   draw();
 }
@@ -524,7 +549,7 @@ function learnSee(t, b0) {
 function learnHop(t) {
   var pos = 0, phase = 1;
   var stones = el("div", { "class": "stones" });
-  var say = el("div", { "class": "bubble", text: "Tap Hop! to count in " + t + "s" });
+  var say = el("div", { "class": "bubble", text: L("Tap Hop! to count in " + t + "s", "Tekan Lompat! untuk kira lompat " + t) });
   var area = el("div", { style: "min-height:150px" });
   var cells = [];
   for (var i = 0; i <= MAX; i++) { var s = el("div", { "class": "stone" }); cells.push(s); stones.appendChild(s); }
@@ -543,13 +568,13 @@ function learnHop(t) {
   }
   function phase1() {
     area.innerHTML = "";
-    var b = btn("🐸 Hop!", TC[t - 1], "wide", function () {
+    var b = btn(L("🐸 Hop!", "🐸 Lompat!"), TC[t - 1], "wide", function () {
       if (pos < MAX) { hopTo(pos + 1); }
       if (pos === MAX) {
         Snd.cheer(); FX.small(stones);
-        say.textContent = "You counted all the way to " + (MAX * t) + "! Now it's your turn.";
+        say.textContent = L("You counted all the way to " + (MAX * t) + "! Now it's your turn.", "Kamu kira sampai " + (MAX * t) + "! Sekarang giliran kamu.");
         area.innerHTML = "";
-        area.appendChild(btn("Your turn! ➜", C.purple, "wide", function () { phase = 2; pos = 0; render(); phase2(); }));
+        area.appendChild(btn(L("Your turn! ➜", "Giliran kamu! ➜"), C.purple, "wide", function () { phase = 2; pos = 0; render(); phase2(); }));
       }
     }, true);
     area.appendChild(b);
@@ -558,12 +583,12 @@ function learnHop(t) {
     area.innerHTML = "";
     if (pos === MAX) {
       setStepDone(t, 1); Snd.fanfare(); FX.big(["🐸", "⭐"]);
-      say.textContent = "Brilliant! The frog made it across! 🎉";
-      area.appendChild(btn("Next step: Trick ➜", C.green, "wide", function () { learnTrick(t); }));
+      say.textContent = L("Brilliant! The frog made it across! 🎉", "Pandai! Katak berjaya menyeberang! 🎉");
+      area.appendChild(btn(L("Next step: Trick ➜", "Seterusnya: Petua ➜"), C.green, "wide", function () { learnTrick(t); }));
       return;
     }
     var nextVal = (pos + 1) * t;
-    say.textContent = "Where does the frog land next?  " + (pos * t) + " + " + t + " = ?";
+    say.textContent = L("Where does the frog land next?  ", "Katak mendarat di mana?  ") + (pos * t) + " + " + t + " = ?";
     var opts = [nextVal];
     [nextVal + 1, nextVal - 1, nextVal + t, nextVal - 2, nextVal + 2].forEach(function (v) { if (v > pos * t && opts.indexOf(v) < 0 && opts.length < 3) opts.push(v); });
     shuffle(opts);
@@ -571,20 +596,20 @@ function learnHop(t) {
     opts.forEach(function (v, i) {
       var bt = btn(String(v), CHOICE_COLS[i], "", function () {
         if (v === nextVal) { Snd.correct(0); hopTo(pos + 1); setTimeout(phase2, 700); area.innerHTML = ""; }
-        else { Snd.wrong(); bt.style.opacity = ".4"; say.textContent = "Not that one. Count on " + t + " more from " + (pos * t) + "."; }
+        else { Snd.wrong(); bt.style.opacity = ".4"; say.textContent = L("Not that one. Count on " + t + " more from " + (pos * t) + ".", "Bukan itu. Tambah " + t + " lagi dari " + (pos * t) + "."); }
       }, true);
       bt.style.height = "84px"; bt.style.fontSize = "34px";
       g.appendChild(bt);
     });
     area.appendChild(g);
   }
-  show([topBar(function () { showLearn(t); }), el("div", { "class": "heading", style: "color:" + TC[t - 1], text: "🐸 Hop it: count in " + t + "s" }),
+  show([topBar(function () { showLearn(t); }), el("div", { "class": "heading", style: "color:" + TC[t - 1], text: L("🐸 Hop it: count in " + t + "s", "🐸 Lompat: kira lompat " + t) }),
         stones, el("div", { "class": "mascot" }, [el("div", { "class": "owl", text: "🦉" }), say]), area], "hop");
   render(); phase1();
 }
 
 // Step 3: Trick — a shortcut for each table, with worked examples
-var TRICKS = {
+var TRICKS_EN = {
   1: ["Any number times 1 stays the same!", function (b) { return b + " " + X + " 1 is just " + b + "."; }],
   2: ["Times 2 means DOUBLE it. Answers are always even.", function (b) { return "Double " + b + " is " + (2 * b) + ", so " + b + " " + X + " 2 = " + (2 * b) + "."; }],
   3: ["Count in 3s. The digits of the answer add up to 3, 6 or 9!", function (b) { var a = 3 * b, s = String(a).split("").reduce(function (x, y) { return x + +y; }, 0); return b + " " + X + " 3 = " + a + (a > 9 ? "   (" + String(a).split("").join(" + ") + " = " + s + ")" : "") + "."; }],
@@ -598,6 +623,20 @@ var TRICKS = {
   11: ["Up to 9, just write the number twice!", function (b) { if (b < 10) return b + " " + X + " 11 = " + b + "" + b + "."; return b + " " + X + " 10 = " + (10 * b) + ", plus " + b + " = " + (11 * b) + "."; }],
   12: ["Do times 10, then add times 2.", function (b) { return b + " " + X + " 10 = " + (10 * b) + ", plus " + b + " " + X + " 2 = " + (2 * b) + ". Together " + (12 * b) + "."; }]
 };
+var TRICKS_MS = {
+  1: ["Apa-apa nombor darab 1 kekal sama!", function (b) { return b + " " + X + " 1 ialah " + b + "."; }],
+  2: ["Darab 2 bermaksud GANDA DUA. Jawapannya sentiasa genap.", function (b) { return "Ganda dua " + b + " ialah " + (2 * b) + ", jadi " + b + " " + X + " 2 = " + (2 * b) + "."; }],
+  3: ["Kira lompat 3. Digit jawapan dicampur jadi 3, 6 atau 9!", function (b) { var a = 3 * b, s = String(a).split("").reduce(function (x, y) { return x + +y; }, 0); return b + " " + X + " 3 = " + a + (a > 9 ? "   (" + String(a).split("").join(" + ") + " = " + s + ")" : "") + "."; }],
+  4: ["Ganda dua, kemudian ganda dua lagi!", function (b) { return b + " ganda dua ialah " + (2 * b) + ", ganda dua lagi ialah " + (4 * b) + ". Jadi " + b + " " + X + " 4 = " + (4 * b) + "."; }],
+  5: ["Jawapan sentiasa berakhir dengan 5 atau 0. Ia separuh daripada darab 10!", function (b) { return b + " " + X + " 10 = " + (10 * b) + ", separuhnya ialah " + (5 * b) + ". Jadi " + b + " " + X + " 5 = " + (5 * b) + "."; }],
+  6: ["Darab 5 dulu, kemudian tambah satu kumpulan lagi.", function (b) { return b + " " + X + " 5 = " + (5 * b) + ", tambah " + b + " lagi = " + (6 * b) + ". Jadi " + b + " " + X + " 6 = " + (6 * b) + "."; }],
+  7: ["Guna fakta yang kamu sudah tahu! 3 " + X + " 7 sama dengan 7 " + X + " 3. Dan 56 = 7 " + X + " 8 (5, 6, 7, 8!).", function (b) { return b + " " + X + " 5 = " + (5 * b) + ", tambah " + b + " " + X + " 2 = " + (2 * b) + ". Jumlahnya " + (7 * b) + ". Jadi " + b + " " + X + " 7 = " + (7 * b) + "."; }],
+  8: ["Ganda dua, ganda dua, ganda dua!", function (b) { return b + " → " + (2 * b) + " → " + (4 * b) + " → " + (8 * b) + ". Jadi " + b + " " + X + " 8 = " + (8 * b) + "."; }],
+  9: ["Petua jari! Angkat 10 jari dan lipat jari nombor N. Jari di kiri ialah puluh, jari di kanan ialah sa.", function (b) { if (b > 10) return b + " " + X + " 9: buat " + b + " " + X + " 10 = " + (10 * b) + ", tolak " + b + " = " + (9 * b) + "."; return "Lipat jari " + b + ": " + (b - 1) + " di kiri, " + (10 - b) + " di kanan → " + (9 * b) + "."; }],
+  10: ["Tambah sahaja 0 di belakang!", function (b) { return b + " dengan 0 di belakang ialah " + (10 * b) + "."; }],
+  11: ["Hingga 9, tulis nombor itu dua kali!", function (b) { if (b < 10) return b + " " + X + " 11 = " + b + "" + b + "."; return b + " " + X + " 10 = " + (10 * b) + ", tambah " + b + " = " + (11 * b) + "."; }],
+  12: ["Darab 10, kemudian tambah darab 2.", function (b) { return b + " " + X + " 10 = " + (10 * b) + ", tambah " + b + " " + X + " 2 = " + (2 * b) + ". Jumlahnya " + (12 * b) + "."; }]
+};
 function fingers(n) {
   var wrap = el("div", { "class": "fingers" });
   for (var i = 1; i <= 10; i++) {
@@ -609,7 +648,7 @@ function fingers(n) {
   return wrap;
 }
 function learnTrick(t) {
-  var tr = TRICKS[t];
+  var tr = (LANG === "ms" ? TRICKS_MS : TRICKS_EN)[t];
   var examples = [2, 3, 4, 6, 7, 8, 9]; if (t === 11 || t === 9) examples = [2, 3, 4, 6, 7, 8, 9];
   var idx = 0;
   var ex = el("div", { "class": "fact", style: "font-size:22px;padding:14px;line-height:1.4" });
@@ -622,18 +661,18 @@ function learnTrick(t) {
     if (t === 9 && b <= 10) vis.appendChild(fingers(b));
     Snd.blip(idx);
   }
-  var more = btn("Another example ➜", TC[t - 1], "wide", function () {
+  var more = btn(L("Another example ➜", "Contoh lain ➜"), TC[t - 1], "wide", function () {
     idx++;
     if (idx < exampleList.length) showEx();
     else { setStepDone(t, 2); Snd.cheer(); learnFlip(t); }
   }, true);
-  show([topBar(function () { showLearn(t); }), el("div", { "class": "heading", style: "color:" + TC[t - 1], text: "💡 Trick for the " + t + " times table" }),
+  show([topBar(function () { showLearn(t); }), el("div", { "class": "heading", style: "color:" + TC[t - 1], text: L("💡 Trick for the " + t + " times table", "💡 Petua sifir " + t) }),
         el("div", { "class": "card", style: "margin:8px 0" }, [el("div", { "class": "center bounce", style: "font-size:56px", text: "💡" }),
           el("div", { "class": "center", style: "font-weight:900;font-size:22px;line-height:1.35", text: tr[0] })]),
-        el("div", { "class": "center", style: "font-weight:800;margin-top:6px", text: "Let's see it work:" }),
+        el("div", { "class": "center", style: "font-weight:800;margin-top:6px", text: L("Let's see it work:", "Jom lihat caranya:") }),
         ex, vis, more], "trick");
   showEx();
-  more.addEventListener("click", function () { if (idx === exampleList.length - 1) more.innerHTML = "Next step: Flip cards ➜"; });
+  more.addEventListener("click", function () { if (idx === exampleList.length - 1) more.innerHTML = L("Next step: Flip cards ➜", "Seterusnya: Kad imbas ➜"); });
 }
 
 // Step 4: Flip cards — 3 new facts at a time, mixed with known ones (incremental rehearsal)
@@ -658,23 +697,23 @@ function learnFlip(t) {
   var front = el("div", { "class": "face front" }), back = el("div", { "class": "face back" });
   inner.appendChild(front); inner.appendChild(back); card.appendChild(inner);
   var prog = el("div", { "class": "center", style: "font-weight:900;font-size:18px" });
-  var hint = el("div", { "class": "center", style: "font-weight:800;min-height:26px", text: "Say the answer out loud, then tap the card" });
+  var hint = el("div", { "class": "center", style: "font-weight:800;min-height:26px", text: L("Say the answer out loud, then tap the card", "Sebut jawapan dengan kuat, kemudian tekan kad") });
   var btns = el("div", { "class": "row2 hidden" });
   var cur = null;
   function deal() {
     if (!deck.length) { finish(); return; }
     cur = deck.shift();
     inner.classList.remove("flipped");
-    front.innerHTML = cur + " " + X + " " + t + "<small>" + (fresh.indexOf(cur) >= 0 ? "✨ new" : "") + "</small>";
+    front.innerHTML = cur + " " + X + " " + t + "<small>" + (fresh.indexOf(cur) >= 0 ? L("✨ new", "✨ baru") : "") + "</small>";
     setTimeout(function () { back.textContent = cur + " " + X + " " + t + " = " + (cur * t); }, 250);
     btns.classList.add("hidden");
-    hint.textContent = "Say the answer out loud, then tap the card";
-    prog.textContent = "Card " + (done + 1) + " of " + total;
+    hint.textContent = L("Say the answer out loud, then tap the card", "Sebut jawapan dengan kuat, kemudian tekan kad");
+    prog.textContent = L("Card ", "Kad ") + (done + 1) + L(" of ", " daripada ") + total;
   }
   card.addEventListener("click", function () {
     if (inner.classList.contains("flipped")) return;
     inner.classList.add("flipped"); Snd.tap();
-    btns.classList.remove("hidden"); hint.textContent = "Did you know it?";
+    btns.classList.remove("hidden"); hint.textContent = L("Did you know it?", "Kamu tahu?");
   });
   function answer(ok) {
     done++;
@@ -683,8 +722,8 @@ function learnFlip(t) {
     else { Snd.wrong(); deck.splice(Math.min(2, deck.length), 0, cur); total++; }
     deal();
   }
-  btns.appendChild(btn("🤔 Not yet", C.orange, "", function () { answer(false); }, true));
-  btns.appendChild(btn("😊 I knew it!", C.green, "", function () { answer(true); }, true));
+  btns.appendChild(btn(L("🤔 Not yet", "🤔 Belum"), C.orange, "", function () { answer(false); }, true));
+  btns.appendChild(btn(L("😊 I knew it!", "😊 Saya tahu!"), C.green, "", function () { answer(true); }, true));
   function finish() {
     fresh.forEach(function (n) { if (box(n, t) < 2) setBox(n, t, knewFirst[n] ? 2 : 1); });
     known.forEach(function (n) { boxResult(n, t, knewFirst[n] !== false); });
@@ -692,15 +731,15 @@ function learnFlip(t) {
     Snd.fanfare(); FX.big(["🃏", "⭐"]);
     var left = all.filter(function (b) { return box(b, t) < 2; }).length;
     show([topBar(function () { showLearn(t); }),
-      el("h1", { style: "margin-top:20px", text: "Great practice! 🎉" }),
-      el("div", { "class": "center", style: "font-size:22px;font-weight:900;margin:10px 0", text: "You practised: " + fresh.map(function (n) { return n + " " + X + " " + t; }).join(", ") }),
-      el("div", { "class": "center", style: "font-weight:800", text: left ? left + " more facts in this table to learn. Come back for the next 3!" : "You've practised every fact in this table! Try the quiz to win the sticker." }),
-      left ? btn("🃏 Next 3 cards", TC[t - 1], "wide", function () { learnFlip(t); }) : null,
-      btn("🎯 Quiz " + X + t + " (win the " + STICKERS[t - 1][1] + ")", C.green, "wide", function () { showTableMenu(t); }),
-      btn("Back to Learn", C.grey, "wide", function () { showLearn(t); })
+      el("h1", { style: "margin-top:20px", text: L("Great practice! 🎉", "Latihan yang hebat! 🎉") }),
+      el("div", { "class": "center", style: "font-size:22px;font-weight:900;margin:10px 0", text: L("You practised: ", "Kamu berlatih: ") + fresh.map(function (n) { return n + " " + X + " " + t; }).join(", ") }),
+      el("div", { "class": "center", style: "font-weight:800", text: left ? L(left + " more facts in this table to learn. Come back for the next 3!", left + " lagi fakta sifir ini untuk dipelajari. Datang lagi untuk 3 seterusnya!") : L("You've practised every fact in this table! Try the quiz to win the sticker.", "Kamu sudah berlatih semua fakta sifir ini! Cuba kuiz untuk menang pelekat.") }),
+      left ? btn(L("🃏 Next 3 cards", "🃏 3 kad seterusnya"), TC[t - 1], "wide", function () { learnFlip(t); }) : null,
+      btn(L("🎯 Quiz " + X + t + " (win the " + STICKERS[t - 1][1] + ")", "🎯 Kuiz " + X + t + " (menang " + STICKERS[t - 1][1] + ")"), C.green, "wide", function () { showTableMenu(t); }),
+      btn(L("Back to Learn", "Kembali ke Belajar"), C.grey, "wide", function () { showLearn(t); })
     ], "flipdone");
   }
-  show([topBar(function () { showLearn(t); }), el("div", { "class": "heading", style: "color:" + TC[t - 1], text: "🃏 Flip cards: " + t + " times table" }),
+  show([topBar(function () { showLearn(t); }), el("div", { "class": "heading", style: "color:" + TC[t - 1], text: L("🃏 Flip cards: " + t + " times table", "🃏 Kad imbas: sifir " + t) }),
         prog, card, hint, btns], "flip");
   deal();
 }
@@ -709,8 +748,8 @@ function learnFlip(t) {
 function learnVideo(t) {
   setStepDone(t, 4);
   Snd.pause(); // the video has its own music
-  show([topBar(function () { showLearn(t); }), el("div", { "class": "heading", style: "color:" + TC[t - 1], text: "🎬 Music video: " + t + " times table" }),
-    el("iframe", { src: "video.html?app=1&t=" + t, title: "Times table music video", allow: "autoplay", style: "flex:1;width:100%;min-height:470px;border:0;margin-top:8px" })
+  show([topBar(function () { showLearn(t); }), el("div", { "class": "heading", style: "color:" + TC[t - 1], text: L("🎬 Music video: " + t + " times table", "🎬 Video muzik: sifir " + t) }),
+    el("iframe", { src: "video.html?app=1&t=" + t + "&lang=" + LANG, title: "Times table music video", allow: "autoplay", style: "flex:1;width:100%;min-height:470px;border:0;margin-top:8px" })
   ], "learn");
 }
 
@@ -727,12 +766,12 @@ function learnSheet(t) {
     } }, [el("div", { "class": "q", text: b + " " + X + " " + t + " =" }), a]));
   })(b);
   show([topBar(function () { showLearn(t); }),
-    el("div", { "class": "heading", style: "font-size:26px;color:" + TC[t - 1], text: "The " + t + " times table" }),
-    el("div", { "class": "center", style: "font-weight:700", text: cover ? "Say the answer, then tap to check!" : "Tap Hide answers to test yourself" }),
+    el("div", { "class": "heading", style: "font-size:26px;color:" + TC[t - 1], text: L("The " + t + " times table", "Sifir " + t) }),
+    el("div", { "class": "center", style: "font-weight:700", text: cover ? L("Say the answer, then tap to check!", "Sebut jawapan, kemudian tekan untuk semak!") : L("Tap Hide answers to test yourself", "Tekan Sorok jawapan untuk uji diri") }),
     list,
     el("div", { "class": "row2" }, [
-      btn(cover ? "Show answers" : "Hide answers", C.orange, "", function () { cover = !cover; learnSheet(t); }),
-      btn("🎯 Quiz " + X + t, C.green, "", function () { showTableMenu(t); })
+      btn(cover ? L("Show answers", "Tunjuk jawapan") : L("Hide answers", "Sorok jawapan"), C.orange, "", function () { cover = !cover; learnSheet(t); }),
+      btn(L("🎯 Quiz ", "🎯 Kuiz ") + X + t, C.green, "", function () { showTableMenu(t); })
     ])
   ], "sheet");
 }
@@ -760,7 +799,7 @@ function todayQueue() {
 function boxColour(n, s) { return !s ? "#fff" : ["#ffd8a8", "#ffe066", "#d8f5a2", "#8ce99a", "#40c057", "#fab005"][n]; }
 function showMap() {
   var grid = el("div", { "class": "fmap" });
-  var info = el("div", { "class": "fact", style: "font-size:24px", text: "Tap a square" });
+  var info = el("div", { "class": "fact", style: "font-size:24px", text: L("Tap a square", "Tekan satu petak") });
   grid.appendChild(el("div", { "class": "fh", text: X }));
   for (var c = 1; c <= MAX; c++) grid.appendChild(el("div", { "class": "fh", text: String(c) }));
   for (var a = 1; a <= MAX; a++) {
@@ -769,22 +808,22 @@ function showMap() {
       var n = box(a, b), s = seen(a, b);
       var cell = el("div", { "class": "fc", style: "background:" + boxColour(n, s), text: n >= 4 ? "★" : "", onclick: function () {
         Snd.tap();
-        info.textContent = a + " " + X + " " + b + " = " + (a * b) + (a !== b ? "  (same as " + b + " " + X + " " + a + ")" : "") + "  " + (n >= 4 ? "⭐ mastered" : s ? "learning" : "not started");
+        info.textContent = a + " " + X + " " + b + " = " + (a * b) + (a !== b ? L("  (same as ", "  (sama dengan ") + b + " " + X + " " + a + ")" : "") + "  " + (n >= 4 ? L("⭐ mastered", "⭐ dikuasai") : s ? L("learning", "sedang belajar") : L("not started", "belum mula"));
       } });
       grid.appendChild(cell);
     })(a, b);
   }
   var m = masteredCount();
   show([topBar(),
-    el("h1", { text: "My Facts Map" }),
-    el("div", { "class": "center", style: "font-weight:900;font-size:20px", text: "⭐ " + m + " of 78 facts mastered" }),
-    el("div", { "class": "center", style: "font-weight:700;font-size:14px;margin:4px 0 8px", text: "3 × 7 and 7 × 3 are the same fact, so there are only 78 to learn!" }),
+    el("h1", { text: L("My Facts Map", "Peta Fakta Saya") }),
+    el("div", { "class": "center", style: "font-weight:900;font-size:20px", text: "⭐ " + m + L(" of 78 facts mastered", " daripada 78 fakta dikuasai") }),
+    el("div", { "class": "center", style: "font-weight:700;font-size:14px;margin:4px 0 8px", text: L("3 × 7 and 7 × 3 are the same fact, so there are only 78 to learn!", "3 × 7 dan 7 × 3 ialah fakta yang sama, jadi hanya ada 78 untuk dipelajari!") }),
     grid, info,
     el("div", { "class": "legend" }, [
-      el("span", { html: "<i style='background:#fff'></i>Not started" }), el("span", { html: "<i style='background:#ffe066'></i>Learning" }),
-      el("span", { html: "<i style='background:#8ce99a'></i>Nearly there" }), el("span", { html: "<i style='background:#fab005'></i>Mastered" })
+      el("span", { html: "<i style='background:#fff'></i>" + L("Not started", "Belum mula") }), el("span", { html: "<i style='background:#ffe066'></i>" + L("Learning", "Sedang belajar") }),
+      el("span", { html: "<i style='background:#8ce99a'></i>" + L("Nearly there", "Hampir") }), el("span", { html: "<i style='background:#fab005'></i>" + L("Mastered", "Dikuasai") })
     ]),
-    btn("⏰ Today's 5 minutes", C.purple, "wide", function () { startQuiz("today", 0); })
+    btn(L("⏰ Today's 5 minutes", "⏰ 5 minit hari ini"), C.purple, "wide", function () { startQuiz("today", 0); })
   ], "map");
 }
 
@@ -831,9 +870,9 @@ function startQuiz(mode, table, inOrder) {
 function showNoTricky() {
   show([
     el("div", { "class": "center bounce", style: "font-size:80px;margin-top:40px", text: "🦉" }),
-    el("h1", { text: "No tricky ones yet!" }),
-    el("div", { "class": "sub", text: "Any answer you get wrong will be saved here so you can practise it again." }),
-    btn("Back", C.blue, "wide", showHome)
+    el("h1", { text: L("No tricky ones yet!", "Belum ada yang susah!") }),
+    el("div", { "class": "sub", text: L("Any answer you get wrong will be saved here so you can practise it again.", "Jawapan yang salah akan disimpan di sini supaya kamu boleh berlatih lagi.") }),
+    btn(L("Back", "Kembali"), C.blue, "wide", showHome)
   ], "tricky");
 }
 var V = {};
@@ -844,13 +883,13 @@ function buildQuiz() {
   for (var i = 0; i < Q.total; i++) V.dots.appendChild(el("i"));
   V.q = el("div", { "class": "question" });
   V.owl = el("div", { "class": "owl", text: "🦉" });
-  V.say = el("div", { "class": "bubble", text: "You can do it!" });
+  V.say = el("div", { "class": "bubble", text: L("You can do it!", "Kamu boleh!") });
   V.area = el("div", { style: "flex:1;display:flex;flex-direction:column" });
-  V.next = btn("Next ➜", C.blue, "next hidden", next);
-  var heading = Q.mode === "table" ? "The " + Q.table + " times table" + (Q.inOrder ? " (in order)" : " (mixed up)")
-              : Q.mode === "mixed" ? "Mixed tables" : Q.mode === "today" ? "⏰ Today's 5 minutes" : "Tricky ones";
+  V.next = btn(L("Next ➜", "Seterusnya ➜"), C.blue, "next hidden", next);
+  var heading = Q.mode === "table" ? L("The " + Q.table + " times table" + (Q.inOrder ? " (in order)" : " (mixed up)"), "Sifir " + Q.table + (Q.inOrder ? " (ikut turutan)" : " (bercampur)"))
+              : Q.mode === "mixed" ? L("Mixed tables", "Sifir campur") : Q.mode === "today" ? L("⏰ Today's 5 minutes", "⏰ 5 minit hari ini") : L("Tricky ones", "Yang susah");
   show([
-    el("div", { "class": "top" }, [btn("← Home", C.grey, "home", showHome), V.prog, V.streak, musicBtn()]),
+    el("div", { "class": "top" }, [btn(L("← Home", "← Utama"), C.grey, "home", showHome), V.prog, V.streak, langBtn(), musicBtn()]),
     el("div", { "class": "heading", style: "color:" + (Q.mode === "table" ? TC[Q.table - 1] : C.purple), text: heading }),
     V.dots, V.q,
     el("div", { "class": "mascot" }, [V.owl, V.say]),
@@ -863,7 +902,7 @@ function owlSays(txt, anim) {
   if (anim) { void V.owl.offsetWidth; V.owl.classList.add(anim); }
 }
 function updateProgress() {
-  V.prog.textContent = Q.cur && Q.cur[2] ? "Try again!" : Math.min(Q.asked, Q.total) + " of " + Q.total;
+  V.prog.textContent = Q.cur && Q.cur[2] ? L("Try again!", "Cuba lagi!") : Math.min(Q.asked, Q.total) + L(" of ", " / ") + Q.total;
   V.streak.textContent = Q.streak >= 2 ? "🔥" + Q.streak : "";
   var dots = V.dots.children;
   for (var i = 0; i < dots.length; i++) {
@@ -885,8 +924,8 @@ function next() {
   Q.answered = false;
   updateProgress();
   setQuestion(Q.cur[0] + " " + X + " " + Q.cur[1], C.purple);
-  if (Q.cur[2]) owlSays("Let's try this one again! You remember it?", "pop");
-  else if (Q.asked === 1) owlSays(pickOne(["You can do it!", "Ready? Let's go!", "Think carefully!"]));
+  if (Q.cur[2]) owlSays(L("Let's try this one again! You remember it?", "Jom cuba yang ini lagi! Kamu ingat?"), "pop");
+  else if (Q.asked === 1) owlSays(pickOne(LANG === "ms" ? ["Kamu boleh!", "Sedia? Jom!", "Fikir baik-baik!"] : ["You can do it!", "Ready? Let's go!", "Think carefully!"]));
   V.next.classList.add("hidden");
   V.area.innerHTML = "";
   if (get("type_mode", false)) buildKeypad(); else buildChoices();
@@ -954,9 +993,9 @@ function submit(v, fromEl) {
     setQuestion(full, C.green, "pop");
     FX.small(fromEl || V.q);
     var p = pickOne(PRAISE);
-    if (Q.streak >= 3 && Q.streak % 3 === 0) { p = Q.streak + " in a row! You're on fire! 🔥"; FX.small(V.q); }
+    if (Q.streak >= 3 && Q.streak % 3 === 0) { p = L(Q.streak + " in a row! You're on fire! 🔥", Q.streak + " berturut-turut! Hebatnya! 🔥"); FX.small(V.q); }
     owlSays(p, "wiggle");
-    if (Q.streak % 3 === 0 || Math.random() < 0.35) speak(p.replace(/[^\w !',.]/g, ""));
+    if (Q.streak % 3 === 0 || Math.random() < 0.35) speak(p.replace(/[^\w !',.\u00C0-\u024F]/g, ""));
     if (V.box && get("type_mode", false)) V.box.style.color = C.green;
     updateProgress();
     timer = setTimeout(next, 1300);
@@ -983,43 +1022,52 @@ function showResults() {
     if (perfect && !hasSticker(Q.table)) { set("sticker_" + Q.table, true); newSticker = true; }
   }
   markPlayedToday();
-  var msg = perfect ? "PERFECT! 🏆" : stars === 2 ? "Excellent work! 🎉" : stars === 1 ? "Good effort! 👍" : "Keep practising! 💪";
+  var msg = perfect ? L("PERFECT! 🏆", "SEMPURNA! 🏆") : stars === 2 ? L("Excellent work! 🎉", "Cemerlang! 🎉") : stars === 1 ? L("Good effort! 👍", "Usaha yang baik! 👍") : L("Keep practising! 💪", "Teruskan berlatih! 💪");
   var nodes = [
     el("h1", { style: "margin-top:16px;font-size:40px", text: msg }),
     el("div", { "class": "big-stars pop", text: starStr(stars) }),
-    el("div", { "class": "center", style: "font-size:24px;font-weight:900", text: c + " out of " + n + " right first time" })
+    el("div", { "class": "center", style: "font-size:24px;font-weight:900", text: L(c + " out of " + n + " right first time", c + " daripada " + n + " betul pada cubaan pertama") })
   ];
   if (Q.mode === "table" && perfect) {
     var st = STICKERS[Q.table - 1];
     nodes.push(el("div", { "class": "card", style: "margin-top:14px" }, [
       el("div", { "class": "bigsticker bounce", text: st[0] }),
       el("div", { "class": "center", style: "font-weight:900;font-size:22px;color:#c2255c", text: newSticker
-        ? "You won the " + st[1] + " sticker for the " + Q.table + " times table!"
-        : "You know the whole " + Q.table + " times table! Superstar!" })
+        ? L("You won the " + st[1] + " sticker for the " + Q.table + " times table!", "Kamu menang pelekat " + st[1] + " untuk sifir " + Q.table + "!")
+        : L("You know the whole " + Q.table + " times table! Superstar!", "Kamu tahu seluruh sifir " + Q.table + "! Bintang!") })
     ]));
   } else if (Q.mode === "table") {
-    nodes.push(el("div", { "class": "center", style: "font-weight:800;margin-top:10px", text: "Get all " + n + " right first time to win the " + STICKERS[Q.table - 1][1] + " sticker " + STICKERS[Q.table - 1][0] }));
+    nodes.push(el("div", { "class": "center", style: "font-weight:800;margin-top:10px", text: L("Get all " + n + " right first time to win the " + STICKERS[Q.table - 1][1] + " sticker ", "Jawab semua " + n + " betul pada cubaan pertama untuk menang pelekat " + STICKERS[Q.table - 1][1] + " ") + STICKERS[Q.table - 1][0] }));
   }
-  if (Q.mode === "today") nodes.push(el("div", { "class": "center", style: "font-size:20px;font-weight:900;color:#2b8a3e;margin-top:8px", text: "⭐ " + masteredCount() + " of 78 facts mastered" + (dayStreak() > 1 ? "  ·  🔥 " + dayStreak() + " days in a row!" : "") }));
-  if (Q.best >= 3) nodes.push(el("div", { "class": "center", style: "font-size:20px;font-weight:900;color:#ff7a00;margin-top:8px", text: "Best streak: 🔥 " + Q.best }));
-  if (newBest && !perfect) nodes.push(el("div", { "class": "center", style: "font-size:20px;font-weight:900;color:" + C.green + ";margin-top:6px", text: "New best for the " + Q.table + " times table!" }));
+  if (Q.mode === "today") nodes.push(el("div", { "class": "center", style: "font-size:20px;font-weight:900;color:#2b8a3e;margin-top:8px", text: "⭐ " + masteredCount() + L(" of 78 facts mastered", " daripada 78 fakta dikuasai") + (dayStreak() > 1 ? "  ·  🔥 " + dayStreak() + L(" days in a row!", " hari berturut-turut!") : "") }));
+  if (Q.best >= 3) nodes.push(el("div", { "class": "center", style: "font-size:20px;font-weight:900;color:#ff7a00;margin-top:8px", text: L("Best streak: 🔥 ", "Rekod terbaik: 🔥 ") + Q.best }));
+  if (newBest && !perfect) nodes.push(el("div", { "class": "center", style: "font-size:20px;font-weight:900;color:" + C.green + ";margin-top:6px", text: L("New best for the " + Q.table + " times table!", "Rekod baru untuk sifir " + Q.table + "!") }));
   if (Q.missed.length) {
-    nodes.push(el("div", { "class": "center", style: "font-size:20px;font-weight:900;color:" + C.red + ";margin-top:14px", text: "Let's remember these:" }));
+    nodes.push(el("div", { "class": "center", style: "font-size:20px;font-weight:900;color:" + C.red + ";margin-top:14px", text: L("Let's remember these:", "Jom ingat yang ini:") }));
     Q.missed.forEach(function (f) { nodes.push(el("div", { "class": "fact", text: f[0] + " " + X + " " + f[1] + " = " + (f[0] * f[1]) })); });
   }
   var mode = Q.mode, table = Q.table, inOrder = Q.inOrder;
-  nodes.push(btn("Play again", C.green, "wide", function () { startQuiz(mode, table, inOrder); }));
-  if (mode === "table" && table < MAX && stars >= 2) nodes.push(btn("Try the " + (table + 1) + " times table ➜", C.blue, "wide", function () { showTableMenu(table + 1); }));
-  if (newSticker) nodes.push(btn("🏆 See my stickers", C.pink, "wide", showStickers));
-  nodes.push(btn("Home", C.grey, "wide", showHome));
+  nodes.push(btn(L("Play again", "Main lagi"), C.green, "wide", function () { startQuiz(mode, table, inOrder); }));
+  if (mode === "table" && table < MAX && stars >= 2) nodes.push(btn(L("Try the " + (table + 1) + " times table ➜", "Cuba sifir " + (table + 1) + " ➜"), C.blue, "wide", function () { showTableMenu(table + 1); }));
+  if (newSticker) nodes.push(btn(L("🏆 See my stickers", "🏆 Lihat pelekat saya"), C.pink, "wide", showStickers));
+  nodes.push(btn(L("Home", "Utama"), C.grey, "wide", showHome));
   show(nodes, "results");
   if (perfect) {
     Snd.fanfare();
     FX.big(Q.mode === "table" ? [STICKERS[Q.table - 1][0], "⭐"] : ["⭐", "🎉"]);
-    speak(newSticker ? "Perfect! You won the " + STICKERS[Q.table - 1][1] + " sticker!" : "Perfect! Amazing work!");
-  } else if (stars > 0) { Snd.cheer(); FX.small(null); speak(stars === 2 ? "Excellent work!" : "Good effort!"); }
+    speak(newSticker ? L("Perfect! You won the " + STICKERS[Q.table - 1][1] + " sticker!", "Sempurna! Kamu menang pelekat " + STICKERS[Q.table - 1][1] + "!") : L("Perfect! Amazing work!", "Sempurna! Hebat sekali!"));
+  } else if (stars > 0) { Snd.cheer(); FX.small(null); speak(stars === 2 ? L("Excellent work!", "Cemerlang!") : L("Good effort!", "Usaha yang baik!")); }
 }
 
+var CUR = null;
+function screenFn(f) { return function () { var a = arguments; CUR = function () { f.apply(null, a); }; return f.apply(null, a); }; }
+showHome = screenFn(showHome); showTableMenu = screenFn(showTableMenu); showStickers = screenFn(showStickers);
+showLearn = screenFn(showLearn); learnSee = screenFn(learnSee); learnHop = screenFn(learnHop); learnTrick = screenFn(learnTrick);
+learnFlip = screenFn(learnFlip); learnVideo = screenFn(learnVideo); learnSheet = screenFn(learnSheet); showMap = screenFn(showMap);
+showNoTricky = screenFn(showNoTricky);
+var _buildQuiz = buildQuiz, _showResults = showResults;
+buildQuiz = function () { CUR = null; return _buildQuiz(); };
+showResults = function () { CUR = null; return _showResults(); };
 showHome();
 // Self-update: if a newer version is online, reload to it (when not in the middle of a quiz).
 function checkUpdate() {
