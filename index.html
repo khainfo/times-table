@@ -128,7 +128,7 @@
 <div id="app"></div>
 <script>
 "use strict";
-var VERSION = "3.4";
+var VERSION = "3.5";
 var MAX = 12, ROUND = 10;
 var C = { purple: "#7b5cff", green: "#34c759", red: "#ff5a5f", orange: "#ff9f1c", blue: "#4f8cff", grey: "#9e8fb2", pink: "#ff5fa2" };
 var TC = ["#ff6b6b","#ff5fa2","#c86bfa","#8f6bff","#5c7cfa","#38b6ff","#20c997","#40c057","#94d82d","#fcc419","#ff922b","#e8590c"];
@@ -1169,14 +1169,23 @@ function apkOutdated() { var a = apkVersion(); return !!(a && LATEST && LATEST.a
 function showVer() {
   var e = document.getElementById("verline"); if (e) e.textContent = verText();
   var d = document.getElementById("apkdl"); if (!d) return;
-  d.innerHTML = "";
-  if (!apkOutdated()) return;
+  var k = apkOutdated() ? "v" + LATEST.apk : "";
+  if (d.getAttribute("data-k") === k) return; // already showing this, keep any "copied" message
+  d.setAttribute("data-k", k); d.innerHTML = "";
+  if (!k) return;
   var A = window.AndroidVoice;
   if (A && A.openUrl) {
     d.appendChild(btn(L("⬇ Download APK ", "⬇ Muat turun APK ") + LATEST.apk, C.green, "dlbtn", function () { A.openUrl(APK_URL + "?v=" + encodeURIComponent(LATEST.apk)); }));
   } else {
-    d.appendChild(el("div", { "class": "dlnote", text: L("New APK " + LATEST.apk + ": open this link in Chrome to download it", "APK baru " + LATEST.apk + ": buka pautan ini di Chrome untuk muat turun") }));
-    d.appendChild(el("div", { "class": "dlnote dlurl", text: APK_URL.replace("https://", "") }));
+    // Apps older than 2.7 cannot open the browser, so copy the link for the person to paste in the browser
+    d.appendChild(el("div", { "class": "dlnote", text: L("New APK " + LATEST.apk + ": copy the link, then paste it in Chrome", "APK baru " + LATEST.apk + ": salin pautan, kemudian tampal di Chrome") }));
+    d.appendChild(el("div", { "class": "dlnote dlurl", text: APK_URL }));
+    var cb = btn(L("📋 Copy link", "📋 Salin pautan"), C.green, "dlbtn", function () {
+      var ok = function () { cb.innerHTML = L("✔ Copied! Paste it in Chrome", "✔ Disalin! Tampal di Chrome"); };
+      try { navigator.clipboard.writeText(APK_URL).then(ok, function () { copyOld(); }); } catch (e) { copyOld(); }
+      function copyOld() { var t = document.createElement("textarea"); t.value = APK_URL; document.body.appendChild(t); t.select(); try { if (document.execCommand("copy")) ok(); } catch (e) {} t.remove(); }
+    });
+    d.appendChild(cb);
   }
 }
 function checkUpdate(manual) {
