@@ -6,6 +6,9 @@ import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowInsets;
+import android.speech.tts.TextToSpeech;
+import android.webkit.JavascriptInterface;
+import java.util.Locale;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -21,6 +24,29 @@ public class MainActivity extends Activity {
 
     private WebView web;
     private boolean usingOfflineCopy;
+    private TextToSpeech tts;
+    private boolean ttsReady;
+
+    /** Lets the page use the phone's own voice: WebView has no speechSynthesis. */
+    public class Voice {
+        @JavascriptInterface
+        public boolean ready() { return ttsReady; }
+
+        @JavascriptInterface
+        public void speak(String text, String lang, float rate, float pitch) {
+            if (!ttsReady || text == null) return;
+            Locale want = "ms".equals(lang) ? new Locale("ms", "MY") : Locale.US;
+            int ok = tts.setLanguage(want);
+            if (ok < 0 && "ms".equals(lang)) ok = tts.setLanguage(new Locale("id", "ID"));
+            if (ok < 0) tts.setLanguage(Locale.US);
+            tts.setSpeechRate(rate);
+            tts.setPitch(pitch);
+            if (Build.VERSION.SDK_INT >= 21) tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "tt");
+        }
+
+        @JavascriptInterface
+        public void stop() { if (tts != null) tts.stop(); }
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -32,6 +58,11 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
+        tts = new TextToSpeech(this, new TextToSpeech.OnInitListener() {
+            @Override
+            public void onInit(int status) { ttsReady = status == TextToSpeech.SUCCESS; }
+        });
+        web.addJavascriptInterface(new Voice(), "AndroidVoice");
         s.setCacheMode(WebSettings.LOAD_NO_CACHE); // always fetch the newest lessons; the page's service worker handles offline
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -85,6 +116,18 @@ public class MainActivity extends Activity {
     protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
         web.saveState(out);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (tts != null) tts.stop();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (tts != null) tts.shutdown();
+        super.onDestroy();
     }
 
     @Override
