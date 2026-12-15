@@ -28,6 +28,7 @@
   .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
   .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
   .tbl { position: relative; height: 100px; font-size: 28px; line-height: 1.1; }
+  .tbl.lockedtbl { font-size: 34px; color: #fff; opacity: .85; }
   .tbl small { display: block; font-size: 14px; letter-spacing: 2px; margin-top: 4px; line-height: 1.15; }
   .tbl .badge.b2 { right: auto; left: -6px; }
   .tbl .badge { position: absolute; top: -10px; right: -6px; font-size: 30px; text-shadow: none; filter: drop-shadow(0 2px 2px rgba(0,0,0,.25)); }
@@ -136,7 +137,7 @@
 <div id="app"></div>
 <script>
 "use strict";
-var VERSION = "3.8";
+var VERSION = "3.9";
 var MAX = 12, ROUND = 10;
 var C = { purple: "#7b5cff", green: "#34c759", red: "#ff5a5f", orange: "#ff9f1c", blue: "#4f8cff", grey: "#9e8fb2", pink: "#ff5fa2" };
 var TC = ["#ff6b6b","#ff5fa2","#c86bfa","#8f6bff","#5c7cfa","#38b6ff","#20c997","#40c057","#94d82d","#fcc419","#ff922b","#e8590c"];
@@ -176,6 +177,18 @@ function record(a, b, ok) { var m = miss(a, b); set(key(a, b), ok ? Math.max(0, 
 // Each table has two quizzes, each with its own stars and sticker: mode 0 = in order, 1 = mixed up
 function mk(m) { return m ? "m" : "o"; }
 function best(t, m) { return get("best_" + mk(m) + "_" + t, 0); }
+// A table round counts as passed with 2+ stars (10 of 12 right first time).
+// Table N+1 unlocks once table N is passed both In order and Mixed up.
+var PASS_STARS = 2;
+function passed(t, m) { return best(t, m) >= PASS_STARS; }
+function unlocked(t) { return t <= 1 || (passed(t - 1, 0) && passed(t - 1, 1)); }
+function lockMsg(t) {
+  var need = [];
+  if (!passed(t - 1, 0)) need.push(L("In order", "Ikut turutan"));
+  if (!passed(t - 1, 1)) need.push(L("Mixed up", "Bercampur"));
+  return L("🔒 To unlock the " + t + " times table, get 10 of 12 right in the " + (t - 1) + " times table: " + need.join(" and ") + ".",
+           "🔒 Untuk buka sifir " + t + ", jawab 10 daripada 12 betul dalam sifir " + (t - 1) + ": " + need.join(" dan ") + ".");
+}
 function hasSticker(t, m) { return !!get("sticker_" + mk(m) + "_" + t, false); }
 function stk(t, m) { return (m ? STICKERS2 : STICKERS)[t - 1]; }
 function stickerCount() { var n = 0; for (var t = 1; t <= MAX; t++) for (var m = 0; m < 2; m++) if (hasSticker(t, m)) n++; return n; }
@@ -427,7 +440,8 @@ function showHome() {
   for (var i = 1; i <= MAX; i++) (function (t) {
     var label = X + " " + t + "<small>" + starStr(best(t, 0)) + "<br>" + starStr(best(t, 1)) + "</small>" +
       (hasSticker(t, 0) ? "<span class='badge'>" + stk(t, 0)[0] + "</span>" : "") + (hasSticker(t, 1) ? "<span class='badge b2'>" + stk(t, 1)[0] + "</span>" : "");
-    grid.appendChild(btn(label, TC[t - 1], "tbl", function () { showTableMenu(t); }));
+    if (!unlocked(t)) label = "🔒<small>" + X + " " + t + "</small>";
+    grid.appendChild(btn(label, unlocked(t) ? TC[t - 1] : "#c9bfd6", "tbl" + (unlocked(t) ? "" : " lockedtbl"), function () { showTableMenu(t); }));
   })(i);
   var typeMode = get("type_mode", false);
   show([
@@ -459,11 +473,27 @@ function showHome() {
 
 // ---------- table menu: in order or mixed up ----------
 function showTableMenu(t) {
+  if (!unlocked(t)) {
+    Snd.wrong();
+    show([
+      el("div", { "class": "top" }, [btn(L("← Home", "← Utama"), C.grey, "home", showHome), el("div", { style: "flex:1" }), musicBtn()]),
+      el("div", { "class": "center bounce", style: "font-size:90px;margin-top:30px", text: "🔒" }),
+      el("h1", { style: "font-size:36px", text: L("The " + t + " times table is locked", "Sifir " + t + " masih berkunci") }),
+      el("div", { "class": "card", style: "margin:14px 0;font-weight:900;font-size:20px;text-align:center;line-height:1.4", text: lockMsg(t) }),
+      el("div", { "class": "grid2" }, [
+        el("div", { "class": "card center", style: "font-weight:900" }, [L("🔢 In order", "🔢 Ikut turutan"), el("div", { style: "font-size:30px", text: passed(t - 1, 0) ? "✅" : "⬜" })]),
+        el("div", { "class": "card center", style: "font-weight:900" }, [L("🔀 Mixed up", "🔀 Bercampur"), el("div", { style: "font-size:30px", text: passed(t - 1, 1) ? "✅" : "⬜" })])
+      ]),
+      btn(L("Go to the " + (t - 1) + " times table ➜", "Pergi ke sifir " + (t - 1) + " ➜"), TC[t - 2], "wide", function () { showTableMenu(t - 1); }),
+      btn(L("📖&nbsp; Learn the " + t + " times table", "📖&nbsp; Belajar sifir " + t), C.green, "wide", function () { showLearn(t); })
+    ], "menu");
+    return;
+  }
   function modeCard(m) {
     var st = stk(t, m), got = hasSticker(t, m);
     return el("div", { "class": "card mcard" }, [
       el("div", { "class": "msticker bounce" + (got ? "" : " locked"), text: st[0] }),
-      el("div", { "class": "mstars", text: starStr(best(t, m)) }),
+      el("div", { "class": "mstars", text: starStr(best(t, m)) + (passed(t, m) ? " ✅" : "") }),
       el("div", { "class": "mtxt", text: got ? L("You won the " + st[1] + "! 🎉", "Kamu menang " + st[1] + "! 🎉") : L("All 12 right first time wins the " + st[1], "12 betul pada cubaan pertama menang " + st[1]) }),
       btn(m ? L("🔀 Mixed up", "🔀 Bercampur") : L("🔢 In order", "🔢 Ikut turutan") + "<small>1" + X + t + ", 2" + X + t + ", ...</small>", m ? C.purple : TC[t - 1], "mbtn", function () { startQuiz("table", t, !m); })
     ]);
@@ -472,6 +502,7 @@ function showTableMenu(t) {
     el("div", { "class": "top" }, [btn(L("← Home", "← Utama"), C.grey, "home", showHome), el("div", { style: "flex:1" }), voiceBtn(), langBtn(), musicBtn()]),
     el("h1", { style: "font-size:44px;margin-top:10px", text: L("The " + t + " times table", "Sifir " + t) }),
     el("div", { "class": "sub", text: L("Two quizzes, two stickers to win!", "Dua kuiz, dua pelekat untuk dimenangi!") }),
+    t < MAX && !unlocked(t + 1) ? el("div", { "class": "center", style: "font-weight:800;font-size:15px", text: L("Get 10 of 12 right in both to unlock the " + (t + 1) + " times table 🔓", "Jawab 10 daripada 12 betul dalam kedua-duanya untuk buka sifir " + (t + 1) + " 🔓") }) : null,
     el("div", { "class": "grid2", style: "margin:10px 0" }, [modeCard(0), modeCard(1)]),
     btn(L("📖&nbsp; Learn it first", "📖&nbsp; Belajar dulu"), C.green, "wide", function () { showLearn(t); })
   ], "menu");
@@ -1117,11 +1148,13 @@ function submit(v, fromEl) {
 function showResults() {
   var c = Q.correct, n = Q.total, perfect = c === n;
   var stars = perfect ? 3 : c >= Math.ceil(n * 0.8) ? 2 : c >= Math.ceil(n * 0.5) ? 1 : 0;
-  var newBest = false, newSticker = false;
+  var newBest = false, newSticker = false, newUnlock = false;
+  var wasLocked = Q.mode === "table" && Q.table < MAX && !unlocked(Q.table + 1);
   if (Q.mode === "table") {
     var qm = Q.inOrder ? 0 : 1;
     if (stars > best(Q.table, qm)) { set("best_" + mk(qm) + "_" + Q.table, stars); newBest = true; }
     if (perfect && !hasSticker(Q.table, qm)) { set("sticker_" + mk(qm) + "_" + Q.table, true); newSticker = true; }
+    newUnlock = wasLocked && unlocked(Q.table + 1);
   }
   markPlayedToday();
   var msg = perfect ? L("PERFECT! 🏆", "SEMPURNA! 🏆") : stars === 2 ? L("Excellent work! 🎉", "Cemerlang! 🎉") : stars === 1 ? L("Good effort! 👍", "Usaha yang baik! 👍") : L("Keep practising! 💪", "Teruskan berlatih! 💪");
@@ -1143,6 +1176,8 @@ function showResults() {
   }
   if (Q.mode === "today") nodes.push(el("div", { "class": "center", style: "font-size:20px;font-weight:900;color:#2b8a3e;margin-top:8px", text: "⭐ " + masteredCount() + L(" of 78 facts mastered", " daripada 78 fakta dikuasai") + (dayStreak() > 1 ? "  ·  🔥 " + dayStreak() + L(" days in a row!", " hari berturut-turut!") : "") }));
   if (Q.best >= 3) nodes.push(el("div", { "class": "center", style: "font-size:20px;font-weight:900;color:#ff7a00;margin-top:8px", text: L("Best streak: 🔥 ", "Rekod terbaik: 🔥 ") + Q.best }));
+  if (newUnlock) nodes.push(el("div", { "class": "card pop", style: "margin-top:12px;text-align:center;font-weight:900;font-size:22px;color:#2b8a3e", text: L("🔓 You unlocked the " + (Q.table + 1) + " times table!", "🔓 Kamu telah membuka sifir " + (Q.table + 1) + "!") }));
+  else if (Q.mode === "table" && Q.table < MAX && !unlocked(Q.table + 1)) nodes.push(el("div", { "class": "center", style: "font-weight:800;margin-top:8px", text: lockMsg(Q.table + 1) }));
   if (newBest && !perfect) nodes.push(el("div", { "class": "center", style: "font-size:20px;font-weight:900;color:" + C.green + ";margin-top:6px", text: L("New best for the " + Q.table + " times table ", "Rekod baru untuk sifir " + Q.table + " ") + "(" + modeName(qm) + ")!" }));
   if (Q.missed.length) {
     nodes.push(el("div", { "class": "center", style: "font-size:20px;font-weight:900;color:" + C.red + ";margin-top:14px", text: L("Let's remember these:", "Jom ingat yang ini:") }));
@@ -1150,11 +1185,12 @@ function showResults() {
   }
   var mode = Q.mode, table = Q.table, inOrder = Q.inOrder;
   nodes.push(btn(L("Play again", "Main lagi"), C.green, "wide", function () { startQuiz(mode, table, inOrder); }));
-  if (mode === "table" && table < MAX && stars >= 2) nodes.push(btn(L("Try the " + (table + 1) + " times table ➜", "Cuba sifir " + (table + 1) + " ➜"), C.blue, "wide", function () { showTableMenu(table + 1); }));
+  if (mode === "table" && table < MAX && unlocked(table + 1)) nodes.push(btn(L("Try the " + (table + 1) + " times table ➜", "Cuba sifir " + (table + 1) + " ➜"), C.blue, "wide", function () { showTableMenu(table + 1); }));
   if (newSticker) nodes.push(btn(L("🏆 See my stickers", "🏆 Lihat pelekat saya"), C.pink, "wide", showStickers));
   nodes.push(btn(L("Home", "Utama"), C.grey, "wide", showHome));
   show(nodes, "results");
-  if (perfect) {
+  if (newUnlock && !perfect) { Snd.fanfare(); FX.big(["🔓", "⭐"]); speak(L("You unlocked the " + (Q.table + 1) + " times table!", "Kamu buka sifir " + (Q.table + 1) + "!")); }
+  else if (perfect) {
     Snd.fanfare();
     FX.big(Q.mode === "table" ? [stk(Q.table, qm)[0], "⭐"] : ["⭐", "🎉"]);
     speak(newSticker ? L("Perfect! You won the " + stk(Q.table, qm)[1] + " sticker!", "Sempurna! Kamu menang pelekat " + stk(Q.table, qm)[1] + "!") : L("Perfect! Amazing work!", "Sempurna! Hebat sekali!"));
