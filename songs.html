@@ -59,9 +59,10 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--pink)}
 <script>
 {
 /* ================= song plan (bars) ================= */
-const N=10;
-const PLAN=[["intro",0,4],["verse",4,10,1],["pre",14,2,1],["chorus",16,8,1],["verse",24,10,6],["pre",34,2,2],["chorus",36,8,2],["end",44,3]];
-const END=44;
+const N=12;
+// sing 1 x N ... 12 x N in order, then one big chorus that skip counts all 12 answers
+const PLAN=[["intro",0,4],["verse",4,24,1],["pre",28,2,1],["chorus",30,10,1],["end",40,3]];
+const END=40;
 let BPM=120,BEAT=.5,BAR=2,DUR=94,SPD,RATE;
 function setSpeed(s){SPD=s;RATE=[1.0,0.85,0.7][s]}
 setSpeed((s=>s==="0"||s==="2"?+s:1)(new URLSearchParams(location.search).get("speed")));
@@ -309,11 +310,11 @@ function build(){
     if(kind==="intro"&&rel>=2)drumsBar(A,b,0,rel);
     if(kind==="intro"&&rel===3)[2.5,3,3.25,3.5,3.75].forEach((x,i)=>A(b*BAR+x*BEAT,w=>snare(w,.3+i*.1)));
     if(kind==="verse")drumsBar(A,b,1,rel);
-    if(kind==="chorus"){drumsBar(A,b,2,rel);if(rel%4===0)A(b*BAR,w=>crash(w,THM.drum==="soft"?.5:1));if(rel===7)[3,3.25,3.5,3.75].forEach((x,i)=>A(b*BAR+x*BEAT,w=>snare(w,.4+i*.15)))}
+    if(kind==="chorus"){drumsBar(A,b,2,rel);if(rel%4===0)A(b*BAR,w=>crash(w,THM.drum==="soft"?.5:1));if(rel===9)[3,3.25,3.5,3.75].forEach((x,i)=>A(b*BAR+x*BEAT,w=>snare(w,.4+i*.15)))}
   }
   // the hook: softly in the intro, full in each chorus
   MEL[0].forEach(([bt,Ln,m])=>A(bt*BEAT,w=>lead(m+K,w,Ln*BEAT*.92,.05)));
-  for(const s of PLAN)if(s[0]==="chorus")[0,4].forEach(o=>MEL[o?1:0].forEach(([bt,Ln,m])=>A((s[1]+o)*BAR+bt*BEAT,w=>lead(m+K,w,Ln*BEAT*.92,.12))));
+  for(const s of PLAN)if(s[0]==="chorus"){[0,4].forEach(o=>MEL[0].forEach(([bt,Ln,m])=>A((s[1]+o)*BAR+bt*BEAT,w=>lead(m+K,w,Ln*BEAT*.92,.12))));MEL[1].filter(n=>n[0]>=8).forEach(([bt,Ln,m])=>A((s[1]+8)*BAR+(bt-8)*BEAT,w=>lead(m+K,w,Ln*BEAT*.92,.12)))}
   {const w0=END*BAR,c=CHD[prog[0]],root=c[0]+K;A(w0,w=>{kick(w);crash(w);tone("sawtooth",hz(root),w,4,.22,{lp:500,r:3});
     [...c[1],c[1][0]+12,c[1][2]+12].forEach(m=>THM.pad==="choir"||THM.pad==="organ"?tone("sine",hz(m+K),w,4,.05,{a:.02,r:3,vib:8}):supersaw(m+K,w,4.5,.018,2600,.02,3.5));lead(c[1][0]+24+K,w,3,.12)});
     [0,1,2].forEach(i=>A(w0+BAR+i*BEAT*.5,w=>bell(84+K+[0,4,7][i],w,.08)))}
@@ -321,11 +322,11 @@ function build(){
   S(BAR,T.intro(L[0],table));S(3*BAR,T.go);
   const P=THM.pre[lang==="ms"?1:0];
   for(const s of PLAN){
-    if(s[0]==="verse")for(let j=0;j<5;j++){const k=s[3]+j,b=s[1]+2*j;S(b*BAR,T.say(k,table),{a:T.is(table*k)});S((b+1)*BAR,T.is(table*k),{ans:1});A((b+1)*BAR,w=>ding(84+K+[0,2,4,7][k%4],w))}
+    if(s[0]==="verse")for(let j=0;j<N;j++){const k=s[3]+j,b=s[1]+2*j;S(b*BAR,T.say(k,table),{a:T.is(table*k)});S((b+1)*BAR,T.is(table*k),{ans:1});A((b+1)*BAR,w=>ding(84+K+[0,2,4,7][k%4],w))}
     if(s[0]==="pre"){S(s[1]*BAR,P[0]);S((s[1]+1)*BAR,P[1])}
     if(s[0]==="chorus"){const h=L[s[3]];S(s[1]*BAR,h[0]);S(s[1]*BAR+2*BEAT,h[1]);
       for(let i=0;i<N;i++)S((s[1]+2)*BAR+i*2*BEAT,String(table*(i+1)));
-      S((s[1]+7)*BAR,L[3](table))}
+      S((s[1]+8)*BAR,L[3](table))}
   }
   S(END*BAR+BEAT,T.doneSay(L[4]));
   ev.sort((a,b)=>a.t-b.t);events=ev;speech=sp;ei=0;si=0;
@@ -658,19 +659,19 @@ function frame(){
       if(age>=2*BEAT)fitText(h[1],W/2,320,104,"#fff",TO({sc:pop(age-2*BEAT)*(1+pulse*.05),glow:Wd.glow,sw:16,rot:.04}));
       text(`×${table}`,W/2,460,70,Wd.title,TO({sc:pop(age-BAR)}));
       confetti(W/2,170,age,7,70,650,Wd.dots);
-    }else if(bar<7){
+    }else if(bar<8){
       const ci=Math.min(N-1,Math.floor((age-2*BAR)/(2*BEAT))),ca=age-2*BAR-ci*2*BEAT;
       Wd.fx(ci,ca);
       g.save();g.translate(W/2,215);const k=pop(ca)*(1+pulse*.05);g.scale(k,k);
       g.shadowColor=Wd.dots[ci%8];g.shadowBlur=60;g.beginPath();g.roundRect(-230,-140,460,280,46);g.fillStyle=Wd.screen;g.fill();g.shadowBlur=0;
       g.lineWidth=10;g.strokeStyle=Wd.screen==="#ffffff"?ST:Wd.dots[ci%8];g.stroke();g.restore();
       text(String(table*(ci+1)),W/2,225,(table*(ci+1)>99?170:200)*pop(ca),Wd.title,TO({sw:20}));
-      const x0=W/2-118*(N-1)/2;
-      for(let i=0;i<N;i++){const x=x0+i*118,on=i<=ci,cur=i===ci,y=470-(on?Math.sin(bp*Math.PI+i)*8:0),s=cur?1.15+pulse*.1:1,c=Wd.dots[i%8],dark=/#ffffff|#ffe66d|#ffd93d|#ffd000|#fff6c2/.test(c);
-        g.save();g.translate(x,y);g.scale(s,s);g.beginPath();g.arc(0,0,46,0,7);g.fillStyle=on?c:"rgba(255,255,255,.3)";g.fill();g.lineWidth=6;g.strokeStyle=on?ST:"rgba(255,255,255,.8)";g.stroke();g.restore();
-        if(on)text(String(table*(i+1)),x,y+3,48*(table*(i+1)>99?.72:1),dark?ST:"#fff",TO({sw:dark?0:8}))}
+      const x0=W/2-100*(N-1)/2;
+      for(let i=0;i<N;i++){const x=x0+i*100,on=i<=ci,cur=i===ci,y=470-(on?Math.sin(bp*Math.PI+i)*8:0),s=cur?1.15+pulse*.1:1,c=Wd.dots[i%8],dark=/#ffffff|#ffe66d|#ffd93d|#ffd000|#fff6c2/.test(c);
+        g.save();g.translate(x,y);g.scale(s,s);g.beginPath();g.arc(0,0,42,0,7);g.fillStyle=on?c:"rgba(255,255,255,.3)";g.fill();g.lineWidth=6;g.strokeStyle=on?ST:"rgba(255,255,255,.8)";g.stroke();g.restore();
+        if(on)text(String(table*(i+1)),x,y+3,44*(table*(i+1)>99?.72:1),dark?ST:"#fff",TO({sw:dark?0:8}))}
     }else{
-      fitText(L[3](table),W/2,250,84,Wd.title,TO({sc:pop(age-7*BAR)*(1+pulse*.06),glow:Wd.glow,sw:14}));
+      fitText(L[3](table),W/2,250,84,Wd.title,TO({sc:pop(age-8*BAR)*(1+pulse*.06),glow:Wd.glow,sw:14}));
       for(let i=0;i<5;i++)star(W/2+(i-2)*170,420+Math.sin(bp*Math.PI+i)*14,40+pulse*6,t*2+i,Wd.dots[i],ST);
     }
   }
