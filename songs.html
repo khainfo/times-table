@@ -58,13 +58,13 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--pink)}
 </main>
 <script>
 {
-/* ================= song plan (bars) ================= */
+/* ================= song plan ================= */
+// intro, then 1 x N ... 12 x N in order, a build-up, one big chorus that skip counts all 12 answers, and the ending
 const N=12;
-// sing 1 x N ... 12 x N in order, then one big chorus that skip counts all 12 answers
-const PLAN=[["intro",0,4],["verse",4,24,1],["pre",28,2,1],["chorus",30,10,1],["end",40,3]];
-const END=40;
-let BPM=120,BEAT=.5,BAR=2,DUR=94,SPD,RATE;
-function setSpeed(s){SPD=s;RATE=[1.0,0.85,0.7][s]}
+let BPM=120,BEAT=.5,BAR=2,DUR=1e9,SPD,RATE;
+const TEMPO=[1,.9,.78]; // fast, normal, slow: the music slows down with the voice
+function setSpeed(s){SPD=s;RATE=[1.0,0.85,0.7][s];if(THM&&state!=="playing"&&state!=="paused")setTempo()} // tempo changes from the next play
+let THM;
 setSpeed((s=>s==="0"||s==="2"?+s:1)(new URLSearchParams(location.search).get("speed")));
 const W=1280,H=720;
 
@@ -119,8 +119,8 @@ try{if(localStorage.getItem("mv_lang")==="ms")lang="ms"}catch(e){}
 if(qs.get("lang")==="ms"||qs.get("lang")==="en")lang=qs.get("lang");
 const VNAME=qs.get("voice")||"";if(qs.get("voiceon")==="0"){voiceOn=false;document.getElementById("voice").checked=false}
 if(!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath()};
-let ac=null,bus=null,comp=null,an=null,noise=null,startAt=0,state="idle",events=[],ei=0,speech=[],si=0,timer=null,fdata=null;
-let SONG,THM,V,K,MEL;
+let ac=null,bus=null,comp=null,an=null,noise=null,startAt=0,state="idle",timer=null,fdata=null;
+let SONG,V,K,MEL;
 const lyr=()=>SONG[lang];
 
 const UIW={en:{speed:"Speed",play:"Play",pause:"Pause",resume:"Resume",again:"Play again",table:"Table",voice:"Voice"},ms:{speed:"Kelajuan",play:"Main",pause:"Jeda",resume:"Sambung",again:"Main lagi",table:"Sifir",voice:"Suara"}};
@@ -220,13 +220,11 @@ function makeHook(seed,prog,scale,rk){
 }
 function useSong(){
   SONG=SONGS[table-1];THM=TH[SONG.th];V=SONG.v;K=SONG.key;
-  BPM=THM.bpm[V];BEAT=60/BPM;BAR=4*BEAT;DUR=(END+3)*BAR;
+  setTempo();
   MEL=makeHook(table*7919+17,THM.prog[V],THM.scale,THM.rh);
   mkWorld();buildStatic();
   const h=document.getElementById("h1");if(h&&!APP)h.textContent=lyr()[0];
 }
-function secAt(b){for(const s of PLAN)if(b>=s[1]&&b<s[1]+s[2])return s;return PLAN[PLAN.length-1]}
-
 /* ---------- arrangement pieces, chosen by the world ---------- */
 function pad(A,b,kind,rel,tri){
   const P=THM.pad,q=x=>b*BAR+x*BEAT,lvl=kind==="chorus"?2:kind==="pre"?1.5:kind==="verse"?1:0;
@@ -296,41 +294,76 @@ function roll(A,b,rel){
   if(R==="wood"&&rel===1)A(q(2),w=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(400,w);o.frequency.exponentialRampToValueAtTime(1800,w+BEAT*1.4);env(g,w,BEAT*1.5,.1,.02,.1);o.connect(g);g.connect(bus);o.start(w);o.stop(w+2)});
 }
 
-function build(){
-  const T=TXT[lang],L=lyr(),ev=[],sp=[],A=(t,f)=>ev.push({t,f}),S=(t,s,o)=>sp.push(Object.assign({t,s},o));
-  const prog=THM.prog[V];
-  for(let b=0;b<END;b++){
-    const s=secAt(b),kind=s[0],rel=b-s[1];
-    const name=kind==="pre"?(rel?"G":"F"):prog[b%4],c=CHD[name],root=c[0]+K,tri=c[1].map(m=>m+K);
-    pad(A,b,kind,rel,tri);
-    if(kind!=="chorus"&&!(kind==="intro"&&rel===0&&THM.arp==="chug"))arp(A,b,kind,rel,tri);
-    if(kind==="chorus"&&(THM.arp==="oompah"||THM.arp==="uke"||THM.arp==="stab"))arp(A,b,kind,rel,tri);
-    if(kind==="verse"||kind==="chorus"||(kind==="intro"&&rel>=2))bassLine(A,b,kind,root);
-    if(kind==="pre"){for(let i=0;i<4;i++)A(b*BAR+i*BEAT,w=>tone("sawtooth",hz(root),w,BEAT*.9,.2,{lp:700}));roll(A,b,rel);for(let i=0;i<(rel?3:4);i++)A(b*BAR+i*BEAT,w=>kick(w,.8));if(rel===0)A(b*BAR,w=>riser(w,BAR*2-BEAT*.5,THM.roll==="chime"?.12:.3))}
-    if(kind==="intro"&&rel>=2)drumsBar(A,b,0,rel);
-    if(kind==="intro"&&rel===3)[2.5,3,3.25,3.5,3.75].forEach((x,i)=>A(b*BAR+x*BEAT,w=>snare(w,.3+i*.1)));
-    if(kind==="verse")drumsBar(A,b,1,rel);
-    if(kind==="chorus"){drumsBar(A,b,2,rel);if(rel%4===0)A(b*BAR,w=>crash(w,THM.drum==="soft"?.5:1));if(rel===9)[3,3.25,3.5,3.75].forEach((x,i)=>A(b*BAR+x*BEAT,w=>snare(w,.4+i*.15)))}
-  }
-  // the hook: softly in the intro, full in each chorus
-  MEL[0].forEach(([bt,Ln,m])=>A(bt*BEAT,w=>lead(m+K,w,Ln*BEAT*.92,.05)));
-  for(const s of PLAN)if(s[0]==="chorus"){[0,4].forEach(o=>MEL[0].forEach(([bt,Ln,m])=>A((s[1]+o)*BAR+bt*BEAT,w=>lead(m+K,w,Ln*BEAT*.92,.12))));MEL[1].filter(n=>n[0]>=8).forEach(([bt,Ln,m])=>A((s[1]+8)*BAR+(bt-8)*BEAT,w=>lead(m+K,w,Ln*BEAT*.92,.12)))}
-  {const w0=END*BAR,c=CHD[prog[0]],root=c[0]+K;A(w0,w=>{kick(w);crash(w);tone("sawtooth",hz(root),w,4,.22,{lp:500,r:3});
-    [...c[1],c[1][0]+12,c[1][2]+12].forEach(m=>THM.pad==="choir"||THM.pad==="organ"?tone("sine",hz(m+K),w,4,.05,{a:.02,r:3,vib:8}):supersaw(m+K,w,4.5,.018,2600,.02,3.5));lead(c[1][0]+24+K,w,3,.12)});
-    [0,1,2].forEach(i=>A(w0+BAR+i*BEAT*.5,w=>bell(84+K+[0,4,7][i],w,.08)))}
-  // words
-  S(BAR,T.intro(L[0],table));S(3*BAR,T.go);
-  const P=THM.pre[lang==="ms"?1:0];
-  for(const s of PLAN){
-    if(s[0]==="verse")for(let j=0;j<N;j++){const k=s[3]+j,b=s[1]+2*j;S(b*BAR,T.say(k,table),{a:T.is(table*k)});S((b+1)*BAR,T.is(table*k),{ans:1});A((b+1)*BAR,w=>ding(84+K+[0,2,4,7][k%4],w))}
-    if(s[0]==="pre"){S(s[1]*BAR,P[0]);S((s[1]+1)*BAR,P[1])}
-    if(s[0]==="chorus"){const h=L[s[3]];S(s[1]*BAR,h[0]);S(s[1]*BAR+2*BEAT,h[1]);
-      for(let i=0;i<N;i++)S((s[1]+2)*BAR+i*2*BEAT,String(table*(i+1)));
-      S((s[1]+8)*BAR,L[3](table))}
-  }
-  S(END*BAR+BEAT,T.doneSay(L[4]));
-  ev.sort((a,b)=>a.t-b.t);events=ev;speech=sp;ei=0;si=0;
+function setTempo(){BPM=THM.bpm[V]*TEMPO[SPD];BEAT=60/BPM;BAR=4*BEAT}
+function chordOf(b,kind,rel){const name=kind==="pre"?(rel?"G":"F"):THM.prog[V][b%4],c=CHD[name];return{root:c[0]+K,tri:c[1].map(m=>m+K)}}
+// the music for one bar; the conductor below decides which part of the song each bar belongs to
+function musicBar(b,kind,rel){
+  const A=(t,f)=>f(Math.max(startAt+t,ac.currentTime)),{root,tri}=chordOf(b,kind,rel);
+  if(kind==="end"){
+    if(rel===0){const c=CHD[THM.prog[V][0]],r=c[0]+K;A(b*BAR,w=>{kick(w);crash(w);tone("sawtooth",hz(r),w,4,.22,{lp:500,r:3});
+      [...c[1],c[1][0]+12,c[1][2]+12].forEach(m=>THM.pad==="choir"||THM.pad==="organ"?tone("sine",hz(m+K),w,4,.05,{a:.02,r:3,vib:8}):supersaw(m+K,w,4.5,.018,2600,.02,3.5));lead(c[1][0]+24+K,w,3,.12)})}
+    if(rel===1)[0,1,2].forEach(i=>A(b*BAR+i*BEAT*.5,w=>bell(84+K+[0,4,7][i],w,.08)));
+    return}
+  pad(A,b,kind,rel,tri);
+  if(kind!=="chorus"&&!(kind==="intro"&&rel===0&&THM.arp==="chug"))arp(A,b,kind,rel,tri);
+  if(kind==="chorus"&&(THM.arp==="oompah"||THM.arp==="uke"||THM.arp==="stab"))arp(A,b,kind,rel,tri);
+  if(kind==="verse"||kind==="chorus"||(kind==="intro"&&rel>=2))bassLine(A,b,kind,root);
+  if(kind==="pre"){for(let i=0;i<4;i++)A(b*BAR+i*BEAT,w=>tone("sawtooth",hz(root),w,BEAT*.9,.2,{lp:700}));roll(A,b,Math.min(rel,1));for(let i=0;i<4;i++)A(b*BAR+i*BEAT,w=>kick(w,.8));if(rel===0)A(b*BAR,w=>riser(w,BAR*2-BEAT*.5,THM.roll==="chime"?.12:.3))}
+  if(kind==="intro"){
+    MEL[0].filter(n=>n[0]>=rel*4&&n[0]<rel*4+4).forEach(([bt,Ln,m])=>A(b*BAR+(bt-rel*4)*BEAT,w=>lead(m+K,w,Ln*BEAT*.92,.05)));
+    if(rel>=2)drumsBar(A,b,0,rel);
+    if(rel===3)[2.5,3,3.25,3.5,3.75].forEach((x,i)=>A(b*BAR+x*BEAT,w=>snare(w,.3+i*.1)))}
+  if(kind==="verse")drumsBar(A,b,1,rel);
+  if(kind==="chorus"){drumsBar(A,b,2,rel);if(rel%4===0)A(b*BAR,w=>crash(w,THM.drum==="soft"?.5:1));
+    const M=MEL[rel%8<4?0:1],o=(rel%4)*4;M.filter(n=>n[0]>=o&&n[0]<o+4).forEach(([bt,Ln,m])=>A(b*BAR+(bt-o)*BEAT,w=>lead(m+K,w,Ln*BEAT*.92,.12)))}
 }
+
+/* ---------- the conductor: the voice sets the pace ----------
+   The music runs in bars. A new line only starts once the voice has finished the last one,
+   so long numbers and slow voices are never cut off. Checks happen every half bar. */
+let TL=[],C=null,SQ=[],slot=0;
+function estDur(s){ // rough length of a spoken line, used when the device can't tell us
+  let d=.25;s.replace(/\d+/g,m=>{const n=+m;d+=n<10?.35:n<20?.55:n<100?.75:1.2;return " "}).replace(/[^ ]/g,c=>{d+=c===" "?0:.065;return c});
+  return d*(lang==="ms"?1.15:1)/(RATE*1.08)}
+function sayAt(t,text){const u={t,text,est:estDur(text),ended:false};SQ.push(u);C.u=u;return u}
+function done(u){
+  if(!u)return true;const t=now();if(t<u.t+.15)return false;
+  if(voiceOn&&u.spoken){
+    if(window.AndroidVoice){if(AndroidVoice.speaking){try{return !AndroidVoice.speaking()}catch(e){}}return t>=u.t+u.est}
+    if(window.speechSynthesis)return u.ended||t>=u.t+u.est*2+1;
+  }
+  return t>=u.t+u.est}
+function duck(t,lv){const g=bus.gain,w=startAt+t;g.setValueAtTime(g.value,Math.max(ac.currentTime,w-.3));g.linearRampToValueAtTime(lv,Math.max(ac.currentTime,w)+.05)}
+function enter(kind,ts,b,extra){C.kind=kind;C.b0=b;C.s0=slot;TL.push(Object.assign({s:kind==="verse"?"line":kind,kind,t0:ts},extra||{}));
+  duck(ts,kind==="verse"?.42:kind==="chorus"?.62:kind==="pre"?.8:1)}
+function step(){
+  const T=TXT[lang],L=lyr(),ts=slot*2*BEAT,even=slot%2===0,b=slot>>1,P=THM.pre[lang==="ms"?1:0],cur=TL[TL.length-1];
+  if(C.kind==="intro"&&even){
+    if(b===1)sayAt(ts,T.intro(L[0],table));
+    if(b===3)sayAt(ts,T.go);
+    if(b>=4&&done(C.u)){enter("verse",ts,b,{i:1,ta:null});C.k=1;C.ph="q";C.pb=b;sayAt(ts,T.say(1,table))}
+  }
+  else if(C.kind==="verse"&&even&&b>C.pb&&done(C.u)){
+    if(C.ph==="q"){C.ph="a";C.pb=b;cur.ta=ts;sayAt(ts,T.is(table*C.k));const k=C.k;musicAt(ts,w=>ding(84+K+[0,2,4,7][k%4],w))}
+    else if(C.k<N){C.k++;C.ph="q";C.pb=b;enter("verse",ts,C.b0,{i:C.k,ta:null});sayAt(ts,T.say(C.k,table))}
+    else{enter("pre",ts,b);sayAt(ts,P[0])}
+  }
+  else if(C.kind==="pre"&&even){
+    if(b===C.b0+1)sayAt(ts,P[1]);
+    else if(b>=C.b0+2&&done(C.u)){enter("chorus",ts,b,{nums:[],h1T:null,starT:null});C.ph="h0";C.ps=slot;sayAt(ts,L[1][0])}
+  }
+  else if(C.kind==="chorus"&&slot>=C.ps+2&&done(C.u)){
+    if(C.ph==="h0"){C.ph="h1";C.ps=slot;cur.h1T=ts;sayAt(ts,L[1][1])}
+    else if(C.ph==="h1"||(C.ph==="num"&&cur.nums.length<N)){C.ph="num";C.ps=slot-1;cur.nums.push(ts);sayAt(ts,String(table*cur.nums.length))}
+    else if(C.ph==="num"&&even){C.ph="star";C.ps=slot;cur.starT=ts;sayAt(ts,L[3](table))}
+    else if(C.ph==="star"&&even){enter("end",ts,b);C.ps=slot;sayAt(ts+BEAT,T.doneSay(L[4]))}
+  }
+  else if(C.kind==="end"&&even&&b>=C.b0+3&&done(C.u)){C.kind="over";C.endT=ts}
+  if(even&&C.kind!=="over")musicBar(b,C.kind,b-C.b0);
+  slot++;
+}
+function musicAt(t,f){f(Math.max(startAt+t,ac.currentTime))}
+
 
 /* ================= voice ================= */
 let voices=[];
@@ -341,33 +374,30 @@ function pickVoice(){
   for(const p of pref){const v=voices.filter(v=>v.lang.toLowerCase().startsWith(p));if(v.length)return v.find(x=>/female|google|samantha|zira/i.test(x.name))||v[0]}
   return null;
 }
-function say(s){
+function say(s,rec){
   if(!voiceOn)return;
   if(window.AndroidVoice){try{AndroidVoice.speakWith?AndroidVoice.speakWith(s,lang,RATE,1.3,VNAME):AndroidVoice.speak(s,lang,RATE,1.3)}catch(e){}return}
   if(!window.speechSynthesis)return;
   try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(s),v=pickVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang=lang==="ms"?"ms-MY":"en-US";
-    u.rate=RATE*1.08;u.pitch=1.35;if(VNAME)voices.forEach(x=>{if(x.name===VNAME){u.voice=x;u.lang=x.lang}});speechSynthesis.speak(u)}catch(e){}
+    u.rate=RATE*1.08;u.pitch=1.35;if(rec){u.onend=u.onerror=()=>{rec.ended=true}}if(VNAME)voices.forEach(x=>{if(x.name===VNAME){u.voice=x;u.lang=x.lang}});speechSynthesis.speak(u)}catch(e){}
 }
 
 /* ================= transport ================= */
-const now=()=>state==="idle"?0:state==="done"?DUR:Math.min(DUR,ac.currentTime-startAt);
+const now=()=>state==="idle"?0:state==="done"?DUR:ac.currentTime-startAt;
 function tick(){
   if(state!=="playing")return;
-  const ahead=ac.currentTime+.25;
-  while(ei<events.length&&startAt+events[ei].t<ahead){const e=events[ei++];const w=startAt+e.t;if(w>ac.currentTime-.05)e.f(Math.max(w,ac.currentTime))}
+  while(C.kind!=="over"&&startAt+slot*2*BEAT<ac.currentTime+.12)step();
   const t=now();
-  while(si<speech.length&&speech[si].t<=t+.06){const s=speech[si++];if(t-s.t>=.4)continue;
-    if(SPD===2){if(!s.ans)say(s.a?s.s+"... "+s.a:s.s)}else say(s.s)}
-  if(t>=DUR){state="done";setPB("again")}
+  while(SQ.length&&SQ[0].t<=t+.03){const u=SQ.shift();if(t-u.t<.6){u.t=t;u.spoken=voiceOn;say(u.text,u)}}
+  if(C.kind==="over"&&t>=C.endT){DUR=C.endT;state="done";setPB("again")}
 }
 async function start(){
   if(!ac)initAudio();
   try{await ac.resume()}catch(e){}
   if(bus)bus.disconnect();
   bus=ac.createGain();bus.connect(comp);
-  build();startAt=ac.currentTime+.15;
-  {const g=bus.gain;g.setValueAtTime(1,startAt);
-   for(const s of PLAN){if(!s[1])continue;const a=startAt+s[1]*BAR,lv=s[0]==="verse"?.42:s[0]==="chorus"?.62:s[0]==="pre"?.8:1;g.setValueAtTime(g.value,a-.3);g.linearRampToValueAtTime(lv,a+.05)}}
+  setTempo();startAt=ac.currentTime+.15;
+  TL=[{s:"intro",kind:"intro",t0:0}];SQ=[];slot=0;C={kind:"intro",b0:0,u:null};DUR=1e9;
   state="playing";setPB("pause");
   clearInterval(timer);timer=setInterval(tick,25);
 }
@@ -598,9 +628,8 @@ function mkWorld(){WORLD={
 
 /* ================= frame ================= */
 function section(t){
-  const b=Math.floor(t/BAR),s=secAt(b),kind=s[0];
-  if(kind==="verse"){const j=Math.floor((b-s[1])/2);return{s:"line",kind,i:s[3]+j,t0:(s[1]+2*j)*BAR}}
-  return{s:kind,kind,i:s[3]||0,t0:s[1]*BAR};
+  let e=TL[0]||{s:"intro",kind:"intro",t0:0};for(const x of TL)if(x.t0<=t)e=x;
+  return e;
 }
 function frame(){
   const t=now(),T=TXT[lang],L=lyr(),Wd=WORLD[SONG.th],sec=section(t),bp=t/BEAT,pulse=state==="idle"?0:Math.exp(-(bp%1)*6),age=t-sec.t0;
@@ -620,7 +649,7 @@ function frame(){
   if(sec.s==="line"){
     const k=sec.i,ans=table*k,slide=ease(age/.35),xo=(1-slide)*500;
     text(`${k} × ${table} =`,560+xo,92,100,"#fff",TO({sc:1+pulse*.04,glow:Wd.glow}));
-    const ap=pop(age-BAR);
+    const ta=sec.ta==null?1e9:sec.ta,ap=pop(t-ta);
     if(ap>0){g.save();g.translate(940+xo,92);g.scale(ap,ap);g.beginPath();g.roundRect(-110,-68,220,136,40);g.fillStyle=Wd.dots[1]==="#ffffff"?"#ffc53d":Wd.dots[1];g.fill();g.lineWidth=9;g.strokeStyle=ST;g.stroke();g.restore();text(String(ans),940+xo,96,100,"#fff",TO({sc:ap}))}
     else text("?",940+xo,96,100,"rgba(255,255,255,.7)",TO({sc:1+pulse*.12}));
     const rows=k<=5?1:2,per=Math.ceil(k/rows),gap=22,top=180,ah=340;
@@ -638,13 +667,13 @@ function frame(){
       g.restore();
     }
     const x0=W/2-62*(N-1)/2;
-    for(let i=0;i<N;i++){const x=x0+i*62,v=table*(i+1),on=k>i+1||(k===i+1&&age>=BAR),cur=k===i+1,s=cur?1.15+pulse*.1:1;
+    for(let i=0;i<N;i++){const x=x0+i*62,v=table*(i+1),on=k>i+1||(k===i+1&&t>=ta),cur=k===i+1,s=cur?1.15+pulse*.1:1;
       g.save();g.translate(x,568);g.scale(s,s);g.beginPath();g.arc(0,0,24,0,7);g.fillStyle=on?Wd.dots[i%8]:"rgba(255,255,255,.35)";g.fill();g.lineWidth=4;g.strokeStyle=on?ST:"rgba(255,255,255,.8)";g.stroke();g.restore();
       if(on){const dk=/#ffffff|#ffe66d|#ffd93d|#ffd000|#fff6c2/.test(Wd.dots[i%8]);text(String(v),x,570,26*(v>99?.75:1),dk?ST:"#fff",TO({sw:dk?0:5}))}}
-    confetti(940,92,age-BAR,k,46,520,Wd.dots);
+    confetti(940,92,t-ta,k,46,520,Wd.dots);
   }
   if(sec.s==="pre"){
-    const P=THM.pre[lang==="ms"?1:0],rel=Math.floor(age/BAR),a2=age-rel*BAR,flash=Math.exp(-((bp*(rel?2:1))%1)*5);
+    const P=THM.pre[lang==="ms"?1:0],rel=Math.min(1,Math.floor(age/BAR)),a2=age-rel*BAR,flash=Math.exp(-((bp*(rel?2:1))%1)*5);
     g.fillStyle=`rgba(255,255,255,${flash*.08*(rel+1)})`;g.fillRect(0,0,W,H);
     fitText(P[0],W/2,rel?150:300,rel?70:130,"#fff",TO({sc:rel?1:pop(age)*(1+pulse*.05),glow:Wd.glow}));
     if(rel)fitText(P[1],W/2,320,124,Wd.title,TO({sc:pop(a2)*(1+pulse*.06),glow:Wd.glow,sw:18}));
@@ -653,14 +682,14 @@ function frame(){
     g.beginPath();g.roundRect(240,460,Math.max(30,800*p),30,15);g.fillStyle=eg;g.fill();g.lineWidth=4;g.strokeStyle=ST;g.stroke();
   }
   if(sec.s==="chorus"){
-    const bar=Math.floor(age/BAR),h=L[sec.i];
-    if(bar<2){
+    const h=L[1],nn=sec.nums.filter(x=>x<=t).length,h1=sec.h1T==null?1e9:sec.h1T;
+    if(nn===0){
       fitText(h[0],W/2,170,104,Wd.title,TO({sc:pop(age)*(1+pulse*.05),glow:Wd.glow,sw:16,rot:-.04}));
-      if(age>=2*BEAT)fitText(h[1],W/2,320,104,"#fff",TO({sc:pop(age-2*BEAT)*(1+pulse*.05),glow:Wd.glow,sw:16,rot:.04}));
-      text(`×${table}`,W/2,460,70,Wd.title,TO({sc:pop(age-BAR)}));
+      if(t>=h1)fitText(h[1],W/2,320,104,"#fff",TO({sc:pop(t-h1)*(1+pulse*.05),glow:Wd.glow,sw:16,rot:.04}));
+      text(`×${table}`,W/2,460,70,Wd.title,TO({sc:pop(t-h1)}));
       confetti(W/2,170,age,7,70,650,Wd.dots);
-    }else if(bar<8){
-      const ci=Math.min(N-1,Math.floor((age-2*BAR)/(2*BEAT))),ca=age-2*BAR-ci*2*BEAT;
+    }else if(sec.starT==null||t<sec.starT){
+      const ci=nn-1,ca=t-sec.nums[ci];
       Wd.fx(ci,ca);
       g.save();g.translate(W/2,215);const k=pop(ca)*(1+pulse*.05);g.scale(k,k);
       g.shadowColor=Wd.dots[ci%8];g.shadowBlur=60;g.beginPath();g.roundRect(-230,-140,460,280,46);g.fillStyle=Wd.screen;g.fill();g.shadowBlur=0;
@@ -671,7 +700,7 @@ function frame(){
         g.save();g.translate(x,y);g.scale(s,s);g.beginPath();g.arc(0,0,42,0,7);g.fillStyle=on?c:"rgba(255,255,255,.3)";g.fill();g.lineWidth=6;g.strokeStyle=on?ST:"rgba(255,255,255,.8)";g.stroke();g.restore();
         if(on)text(String(table*(i+1)),x,y+3,44*(table*(i+1)>99?.72:1),dark?ST:"#fff",TO({sw:dark?0:8}))}
     }else{
-      fitText(L[3](table),W/2,250,84,Wd.title,TO({sc:pop(age-8*BAR)*(1+pulse*.06),glow:Wd.glow,sw:14}));
+      fitText(L[3](table),W/2,250,84,Wd.title,TO({sc:pop(t-sec.starT)*(1+pulse*.06),glow:Wd.glow,sw:14}));
       for(let i=0;i<5;i++)star(W/2+(i-2)*170,420+Math.sin(bp*Math.PI+i)*14,40+pulse*6,t*2+i,Wd.dots[i],ST);
     }
   }
