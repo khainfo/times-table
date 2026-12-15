@@ -20,6 +20,6 @@ Download [apk/TimesTables.apk](apk/TimesTables.apk) (also at https://khainfo.git
 | [TimesTables-v2.5.apk](apk/TimesTables-v2.5.apk) | 2.5 (7) | Uses the phone's own voice (text-to-speech) for the quiz and the music video |
 | [TimesTables-v2.4.apk](apk/TimesTables-v2.4.apk) | 2.4 (6) | First APK that loads lessons from GitHub Pages |
 
-The lessons (`index.html`, `video.html`, `songs.html`) have their own version in `version.json` and update without a new APK.
+The lessons (`index.html`, `songs.html`) have their own version in `version.json` and update without a new APK.
 
 When you release a new APK, also set `"apk"` in `version.json` to its version so the app shows the download button.
