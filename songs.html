@@ -50,7 +50,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--pink)}
 <div class="bar">
   <div class="ctl"><button id="play" aria-label="Play"></button><div class="spdbox"><span class="lbl" id="slbl">Speed</span><div id="spd" role="group" aria-labelledby="slbl"><button data-s="2" aria-label="Slow">🐢</button><button data-s="1" aria-label="Normal">🚶</button><button data-s="0" aria-label="Fast">🐇</button></div></div></div>
   <div><span class="lbl" id="tlbl">Table</span><div class="chips" id="chips"></div></div>
-  <div id="langwrap"><span class="lbl">Language</span><div class="seg" id="lang"><button data-l="en" aria-pressed="true">English</button><button data-l="ms" aria-pressed="false">Bahasa Melayu</button></div></div>
+  <div id="langwrap"><span class="lbl">Language</span><div class="seg" id="lang"><button data-l="en" aria-pressed="true">English</button><button data-l="ms" aria-pressed="false">Bahasa Melayu</button><button data-l="zh" aria-pressed="false">中文</button></div></div>
   <label><input type="checkbox" id="voice" checked> <span id="vlbl">Voice</span></label>
   <button id="fs">Full screen</button>
 </div>
@@ -72,58 +72,75 @@ const W=1280,H=720;
 // Each world is a style inspired by a kind of kids' show; every tune, word and drawing here is original.
 const TH={
  kpop: {bpm:[120,124],prog:[["Am","F","C","G"],["F","G","Em","Am"]],drum:"edm",bass:"octave",pad:"saw",arp:"pluck",lead:"saw",scale:"dia",rh:"pop",roll:"snare",ding:"bell",
-        pre:[["Ready?","Here we go!"],["Sedia?","Jom kita!"]]},
+        pre:[["Ready?","Here we go!"],["Sedia?","Jom kita!"],["准备好？","我们出发！"]]},
  kamp: {bpm:[108,100],prog:[["C","F","G","C"],["F","G","C","Am"]],drum:"kompang",bass:"bounce",pad:"organ",arp:"uke",lead:"flute",scale:"penta",rh:"bouncy",roll:"kompang",ding:"bell",
-        pre:[["Are you ready?","Let's sing!"],["Dah sedia?","Jom nyanyi!"]]},
+        pre:[["Are you ready?","Let's sing!"],["Dah sedia?","Jom nyanyi!"],["准备好了吗？","一起唱！"]]},
  hero: {bpm:[132,136],prog:[["Am","F","G","Am"],["Am","G","F","G"]],drum:"rock",bass:"eighth",pad:"power",arp:"chug",lead:"square",scale:"dia",rh:"drive",roll:"tom",ding:"zap",
-        pre:[["Get set!","Power up!"],["Bersedia!","Kuasa naik!"]]},
+        pre:[["Get set!","Power up!"],["Bersedia!","Kuasa naik!"],["预备！","能量满满！"]]},
  comic:{bpm:[112,116],prog:[["C","Am","F","G"],["F","C","G","C"]],drum:"bouncy",bass:"tuba",pad:"none",arp:"oompah",lead:"kazoo",scale:"dia",rh:"bouncy",roll:"wood",ding:"boing",
-        pre:[["Uh oh...","Here it comes!"],["Alamak...","Dah sampai!"]]},
+        pre:[["Uh oh...","Here it comes!"],["Alamak...","Dah sampai!"],["哎呀……","它来了！"]]},
  glam: {bpm:[116,118],prog:[["F","G","Em","Am"],["C","Am","Dm","G"]],drum:"disco",bass:"funk",pad:"strings",arp:"stab",lead:"bright",scale:"dia",rh:"pop",roll:"snare",ding:"sparkle",
-        pre:[["Lights, camera,","Action!"],["Lampu, kamera,","Aksi!"]]},
+        pre:[["Lights, camera,","Action!"],["Lampu, kamera,","Aksi!"],["灯光，相机，","开拍！"]]},
  magic:{bpm:[96,92],prog:[["C","Em","F","G"],["F","C","Dm","G"]],drum:"soft",bass:"long",pad:"choir",arp:"harp",lead:"celesta",scale:"dia",rh:"long",roll:"chime",ding:"chime",
-        pre:[["Wave your wand,","One, two, three!"],["Lambai tongkat,","Satu, dua, tiga!"]]}
+        pre:[["Wave your wand,","One, two, three!"],["Lambai tongkat,","Satu, dua, tiga!"],["挥挥魔法棒，","一，二，三！"]]}
 };
 // One song per table: world, look (0 or 1), key, and its own words in English and Malay
 const SONGS=[
  {th:"kpop", v:0,key:0, en:["Count It Up!",["Count it up!","Light it up!"],["Sing it louder!","One more time!"],n=>`We're the ${n} times stars!`,"Superstar!"],
-                        ms:["Kira Semua!",["Kira semua!","Bersinar terang!"],["Nyanyi kuat!","Sekali lagi!"],n=>`Kita bintang sifir ${n}!`,"Syabas!"]},
+                        ms:["Kira Semua!",["Kira semua!","Bersinar terang!"],["Nyanyi kuat!","Sekali lagi!"],n=>`Kita bintang sifir ${n}!`,"Syabas!"],
+                        zh:["一起数！",["一起数！","亮起来！"],["大声唱！","再一次！"],n=>`我们是${n}的乘法明星！`,"超级明星！"]},
  {th:"kamp", v:0,key:2, en:["Village Count Along",["Clap your hands!","Count with me!"],["Fly the kite!","Way up high!"],n=>`The ${n} times, fun and free!`,"Hooray!"],
-                        ms:["Jom Kira di Kampung",["Tepuk tangan!","Kira bersama!"],["Terbangkan wau!","Tinggi lagi!"],n=>`Sifir ${n}, seronok sekali!`,"Hore!"]},
+                        ms:["Jom Kira di Kampung",["Tepuk tangan!","Kira bersama!"],["Terbangkan wau!","Tinggi lagi!"],n=>`Sifir ${n}, seronok sekali!`,"Hore!"],
+                        zh:["村里一起数",["拍拍手！","跟我数！"],["放风筝！","飞得高！"],n=>`${n}的乘法，真开心！`,"好耶！"]},
  {th:"hero", v:0,key:-2,en:["Power Up!",["Power up!","Number power!"],["Super speed!","Count again!"],n=>`${n} times power, go!`,"Mission done!"],
-                        ms:["Kuasa Sifir!",["Kuasa naik!","Kuasa nombor!"],["Laju lagi!","Kira lagi!"],n=>`Kuasa sifir ${n}, go!`,"Misi berjaya!"]},
+                        ms:["Kuasa Sifir!",["Kuasa naik!","Kuasa nombor!"],["Laju lagi!","Kira lagi!"],n=>`Kuasa sifir ${n}, go!`,"Misi berjaya!"],
+                        zh:["能量满满！",["能量满满！","数字力量！"],["超级快！","再数一遍！"],n=>`${n}的乘法力量，出发！`,"任务完成！"]},
  {th:"comic",v:0,key:0, en:["Zoom Zoom Hero",["Zoom, zoom!","Here I come!"],["Silly hero!","Count it right!"],n=>`Hero of the ${n} times!`,"Ta-da!"],
-                        ms:["Hero Zum Zum",["Zum, zum!","Saya datang!"],["Hero lucu!","Kira betul!"],n=>`Hero sifir ${n}!`,"Ta-da!"]},
+                        ms:["Hero Zum Zum",["Zum, zum!","Saya datang!"],["Hero lucu!","Kira betul!"],n=>`Hero sifir ${n}!`,"Ta-da!"],
+                        zh:["嗖嗖小英雄",["嗖，嗖！","我来啦！"],["搞笑英雄！","数得对！"],n=>`${n}的乘法小英雄！`,"哒哒！"]},
  {th:"glam", v:0,key:1, en:["Sparkle and Shine",["Sparkle, sparkle!","Strike a pose!"],["On the runway!","Here we go!"],n=>`Fabulous ${n} times!`,"Fabulous!"],
-                        ms:["Kilau Berkilau",["Kilau, kilau!","Gaya cantik!"],["Atas pentas!","Jom kita!"],n=>`Sifir ${n} gemilang!`,"Hebat!"]},
+                        ms:["Kilau Berkilau",["Kilau, kilau!","Gaya cantik!"],["Atas pentas!","Jom kita!"],n=>`Sifir ${n} gemilang!`,"Hebat!"],
+                        zh:["闪闪发光",["闪闪，闪闪！","摆个姿势！"],["走上舞台！","我们出发！"],n=>`${n}的乘法真漂亮！`,"真漂亮！"]},
  {th:"magic",v:0,key:3, en:["Magic Rainbow Count",["Over the rainbow,","Magic numbers!"],["Close your eyes,","Make a wish!"],n=>`Magic ${n} times!`,"Magical!"],
-                        ms:["Pelangi Ajaib",["Atas pelangi,","Nombor ajaib!"],["Pejam mata,","Buat hajat!"],n=>`Sifir ${n} ajaib!`,"Ajaib!"]},
+                        ms:["Pelangi Ajaib",["Atas pelangi,","Nombor ajaib!"],["Pejam mata,","Buat hajat!"],n=>`Sifir ${n} ajaib!`,"Ajaib!"],
+                        zh:["魔法彩虹数一数",["彩虹上面，","魔法数字！"],["闭上眼睛，","许个愿！"],n=>`魔法${n}的乘法！`,"好神奇！"]},
  {th:"kpop", v:1,key:-3,en:["Shine Through the Night",["Shine, shine!","Through the night!"],["Lights up high!","We can fly!"],n=>`The ${n} times shine bright!`,"Bravo!"],
-                        ms:["Bersinar Malam Ini",["Sinar, sinar!","Sepanjang malam!"],["Lampu tinggi!","Kita terbang!"],n=>`Sifir ${n} bersinar!`,"Syabas!"]},
+                        ms:["Bersinar Malam Ini",["Sinar, sinar!","Sepanjang malam!"],["Lampu tinggi!","Kita terbang!"],n=>`Sifir ${n} bersinar!`,"Syabas!"],
+                        zh:["照亮夜空",["闪亮，闪亮！","照亮夜空！"],["灯光高高！","我们会飞！"],n=>`${n}的乘法闪闪亮！`,"真棒！"]},
  {th:"kamp", v:1,key:-1,en:["Evening Kampung Song",["Little fireflies,","Count the lights!"],["Under the moon,","Sing with me!"],n=>`The ${n} times, night so bright!`,"Well done!"],
-                        ms:["Lagu Senja Kampung",["Kelip-kelip,","Kira cahaya!"],["Bawah bulan,","Nyanyi bersama!"],n=>`Sifir ${n}, malam ceria!`,"Syabas!"]},
+                        ms:["Lagu Senja Kampung",["Kelip-kelip,","Kira cahaya!"],["Bawah bulan,","Nyanyi bersama!"],n=>`Sifir ${n}, malam ceria!`,"Syabas!"],
+                        zh:["傍晚村庄之歌",["小小萤火虫，","数数亮光！"],["月亮下面，","跟我唱！"],n=>`${n}的乘法，夜晚亮晶晶！`,"做得好！"]},
  {th:"hero", v:1,key:1, en:["Thunder Team",["Thunder strike!","Numbers fight!"],["Team together!","Power on!"],n=>`${n} times thunder!`,"Victory!"],
-                        ms:["Pasukan Petir",["Petir menyambar!","Nombor hebat!"],["Pasukan bersatu!","Kuasa hidup!"],n=>`Petir sifir ${n}!`,"Menang!"]},
+                        ms:["Pasukan Petir",["Petir menyambar!","Nombor hebat!"],["Pasukan bersatu!","Kuasa hidup!"],n=>`Petir sifir ${n}!`,"Menang!"],
+                        zh:["雷电小队",["雷电出击！","数字战斗！"],["团结一心！","能量开启！"],n=>`${n}的乘法雷电！`,"胜利！"]},
  {th:"comic",v:1,key:2, en:["Boing Boing Hero",["Boing, boing!","Bounce along!"],["Oops! Whoops!","Count it up!"],n=>`${n} times, easy peasy!`,"Ta-da!"],
-                        ms:["Hero Boing Boing",["Boing, boing!","Lompat-lompat!"],["Alamak! Aduh!","Kira lagi!"],n=>`Sifir ${n}, senang sahaja!`,"Ta-da!"]},
+                        ms:["Hero Boing Boing",["Boing, boing!","Lompat-lompat!"],["Alamak! Aduh!","Kira lagi!"],n=>`Sifir ${n}, senang sahaja!`,"Ta-da!"],
+                        zh:["蹦蹦小英雄",["蹦，蹦！","一起跳！"],["哎呀！哎哟！","数一数！"],n=>`${n}的乘法，好简单！`,"哒哒！"]},
  {th:"glam", v:1,key:-2,en:["Disco Dream",["Dance, dance!","Disco lights!"],["Twirl around!","Count with style!"],n=>`Dancing ${n} times!`,"Fabulous!"],
-                        ms:["Impian Disko",["Menari, menari!","Lampu disko!"],["Pusing-pusing!","Kira bergaya!"],n=>`Menari sifir ${n}!`,"Hebat!"]},
+                        ms:["Impian Disko",["Menari, menari!","Lampu disko!"],["Pusing-pusing!","Kira bergaya!"],n=>`Menari sifir ${n}!`,"Hebat!"],
+                        zh:["迪斯科之梦",["跳舞，跳舞！","迪斯科灯光！"],["转个圈！","数得有型！"],n=>`跳舞的${n}的乘法！`,"真漂亮！"]},
  {th:"magic",v:1,key:-1,en:["Starlight Wishes",["Twinkle starlight,","Wish so bright!"],["Fly so high,","Touch the sky!"],n=>`The ${n} times, magic night!`,"Magical!"],
-                        ms:["Hajat Bintang",["Bintang berkelip,","Hajat bersinar!"],["Terbang tinggi,","Sentuh langit!"],n=>`Sifir ${n}, malam ajaib!`,"Ajaib!"]}];
+                        ms:["Hajat Bintang",["Bintang berkelip,","Hajat bersinar!"],["Terbang tinggi,","Sentuh langit!"],n=>`Sifir ${n}, malam ajaib!`,"Ajaib!"],
+                        zh:["星光愿望",["星光闪闪，","愿望闪亮！"],["飞得高高，","摸到天空！"],n=>`${n}的乘法，魔法之夜！`,"好神奇！"]}];
 const TXT={
  en:{sub:n=>`The ${n} times table`,intro:(ti,n)=>`${ti.replace(/!$/,"")}! The ${n} times table!`,go:"Let's go!",say:(a,b)=>`${a} times ${b} equals`,is:c=>`${c}!`,doneSay:d=>`${d} Well done!`},
- ms:{sub:n=>`Sifir ${n}`,intro:(ti,n)=>`${ti.replace(/!$/,"")}! Sifir ${n}!`,go:"Jom!",say:(a,b)=>`${a} darab ${b} sama dengan`,is:c=>`${c}!`,doneSay:d=>`${d} Bagus!`}};
+ ms:{sub:n=>`Sifir ${n}`,intro:(ti,n)=>`${ti.replace(/!$/,"")}! Sifir ${n}!`,go:"Jom!",say:(a,b)=>`${a} darab ${b} sama dengan`,is:c=>`${c}!`,doneSay:d=>`${d} Bagus!`},
+ zh:{sub:n=>`${n}的乘法表`,intro:(ti,n)=>`${ti.replace(/！$/,"")}！${n}的乘法表！`,go:"我们开始！",say:(a,b)=>`${a}乘${b}等于`,is:c=>`${c}！`,doneSay:d=>`${d} 做得好！`}};
 const PAL=["#ff2f86","#ffc53d","#2fd5ff","#5cf08a","#b46bff","#ff8a3d","#22e3c5","#ff5ad1"];
 const qs=new URLSearchParams(location.search);let table=Math.min(12,Math.max(1,+qs.get("t")||2)),lang="en",voiceOn=true;
-try{if(localStorage.getItem("mv_lang")==="ms")lang="ms"}catch(e){}
-if(qs.get("lang")==="ms"||qs.get("lang")==="en")lang=qs.get("lang");
+const LANGS=["en","ms","zh"];
+try{const l=localStorage.getItem("mv_lang");if(LANGS.includes(l))lang=l}catch(e){}
+if(LANGS.includes(qs.get("lang")))lang=qs.get("lang");
+const PI=()=>lang==="ms"?1:lang==="zh"?2:0; // which pre-chorus line set
+// Phone apps before 2.8 read Chinese with an English voice, so they stay quiet in Mandarin
+function voiceOK(){if(lang!=="zh"||!window.AndroidVoice)return true;try{const v=AndroidVoice.appVersion?String(AndroidVoice.appVersion()).split(".").map(Number):[2,6];return v[0]>2||(v[0]===2&&v[1]>=8)}catch(e){return false}}
 const VNAME=qs.get("voice")||"";if(qs.get("voiceon")==="0"){voiceOn=false;document.getElementById("voice").checked=false}
 if(!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath()};
 let ac=null,bus=null,comp=null,an=null,noise=null,startAt=0,state="idle",timer=null,fdata=null;
 let SONG,V,K,MEL;
 const lyr=()=>SONG[lang];
 
-const UIW={en:{speed:"Speed",play:"Play",pause:"Pause",resume:"Resume",again:"Play again",table:"Table",voice:"Voice"},ms:{speed:"Kelajuan",play:"Main",pause:"Jeda",resume:"Sambung",again:"Main lagi",table:"Sifir",voice:"Suara"}};
+const UIW={en:{speed:"Speed",play:"Play",pause:"Pause",resume:"Resume",again:"Play again",table:"Table",voice:"Voice"},ms:{speed:"Kelajuan",play:"Main",pause:"Jeda",resume:"Sambung",again:"Main lagi",table:"Sifir",voice:"Suara"},zh:{speed:"速度",play:"播放",pause:"暂停",resume:"继续",again:"再放一次",table:"乘法表",voice:"声音"}};
 const UI=k=>UIW[lang][k];
 const ICON={play:'<svg viewBox="0 0 24 24" width="28" height="28"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>',
  pause:'<svg viewBox="0 0 24 24" width="28" height="28"><rect x="5.5" y="4.5" width="4.5" height="15" rx="1.2" fill="currentColor"/><rect x="14" y="4.5" width="4.5" height="15" rx="1.2" fill="currentColor"/></svg>',
@@ -323,7 +340,7 @@ function musicBar(b,kind,rel){
    so long numbers and slow voices are never cut off. Checks happen every half bar. */
 let TL=[],C=null,SQ=[],slot=0;
 function estDur(s){ // rough length of a spoken line, used when the device can't tell us
-  let d=.25;s.replace(/\d+/g,m=>{const n=+m;d+=n<10?.35:n<20?.55:n<100?.75:1.2;return " "}).replace(/[^ ]/g,c=>{d+=c===" "?0:.065;return c});
+  let d=.25;s.replace(/\d+/g,m=>{const n=+m;d+=n<10?.35:n<20?.55:n<100?.75:1.2;return " "}).replace(/[^ ]/g,c=>{d+=c===" "?0:/[\u4e00-\u9fff]/.test(c)?.24:.065;return c});
   return d*(lang==="ms"?1.15:1)/(RATE*1.08)}
 function sayAt(t,text){const u={t,text,est:estDur(text),ended:false};SQ.push(u);C.u=u;return u}
 function done(u){
@@ -337,7 +354,7 @@ function duck(t,lv){const g=bus.gain,w=startAt+t;g.setValueAtTime(g.value,Math.m
 function enter(kind,ts,b,extra){C.kind=kind;C.b0=b;C.s0=slot;TL.push(Object.assign({s:kind==="verse"?"line":kind,kind,t0:ts},extra||{}));
   duck(ts,kind==="verse"?.42:kind==="chorus"?.62:kind==="pre"?.8:1)}
 function step(){
-  const T=TXT[lang],L=lyr(),ts=slot*2*BEAT,even=slot%2===0,b=slot>>1,P=THM.pre[lang==="ms"?1:0],cur=TL[TL.length-1];
+  const T=TXT[lang],L=lyr(),ts=slot*2*BEAT,even=slot%2===0,b=slot>>1,P=THM.pre[PI()],cur=TL[TL.length-1];
   if(C.kind==="intro"&&even){
     if(b===1)sayAt(ts,T.intro(L[0],table));
     if(b===3)sayAt(ts,T.go);
@@ -370,15 +387,15 @@ let voices=[];
 function loadVoices(){try{voices=speechSynthesis.getVoices()}catch(e){}}
 try{loadVoices();speechSynthesis.onvoiceschanged=loadVoices}catch(e){}
 function pickVoice(){
-  const pref=lang==="ms"?["ms","id"]:["en"];
+  const pref=lang==="ms"?["ms","id"]:lang==="zh"?["zh-cn","zh_cn","cmn","zh"]:["en"];
   for(const p of pref){const v=voices.filter(v=>v.lang.toLowerCase().startsWith(p));if(v.length)return v.find(x=>/female|google|samantha|zira/i.test(x.name))||v[0]}
   return null;
 }
 function say(s,rec){
-  if(!voiceOn)return;
+  if(!voiceOn||!voiceOK())return;
   if(window.AndroidVoice){try{AndroidVoice.speakWith?AndroidVoice.speakWith(s,lang,RATE,1.3,VNAME):AndroidVoice.speak(s,lang,RATE,1.3)}catch(e){}return}
   if(!window.speechSynthesis)return;
-  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(s),v=pickVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang=lang==="ms"?"ms-MY":"en-US";
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(s),v=pickVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang=lang==="ms"?"ms-MY":lang==="zh"?"zh-CN":"en-US";
     u.rate=RATE*1.08;u.pitch=1.35;if(rec){u.onend=u.onerror=()=>{rec.ended=true}}if(VNAME)voices.forEach(x=>{if(x.name===VNAME){u.voice=x;u.lang=x.lang}});speechSynthesis.speak(u)}catch(e){}
 }
 
@@ -388,7 +405,7 @@ function tick(){
   if(state!=="playing")return;
   while(C.kind!=="over"&&startAt+slot*2*BEAT<ac.currentTime+.12)step();
   const t=now();
-  while(SQ.length&&SQ[0].t<=t+.03){const u=SQ.shift();if(t-u.t<.6){u.t=t;u.spoken=voiceOn;say(u.text,u)}}
+  while(SQ.length&&SQ[0].t<=t+.03){const u=SQ.shift();if(t-u.t<.6){u.t=t;u.spoken=voiceOn&&voiceOK();say(u.text,u)}}
   if(C.kind==="over"&&t>=C.endT){DUR=C.endT;state="done";setPB("again")}
 }
 async function start(){
@@ -585,7 +602,7 @@ function mkWorld(){WORLD={
     g.strokeStyle="#111";g.lineWidth=14;g.strokeRect(10,10,W-20,H-20)},
   fg(){},
   item(x,y,r,col,blink){g.save();g.translate(x,y);starPath(r*1.15,5,.55);g.fillStyle=col;g.fill();g.lineWidth=Math.max(2,r*.12);g.strokeStyle="#111";g.lineJoin="round";g.stroke();g.restore();face(x,y+r*.1,r*.85,blink)},
-  fx(ci,ca){const W2=lang==="ms"?["POW!","ZAP!","BUM!","WAH!","ZOOM!","BAM!"]:["POW!","ZAP!","BOOM!","WOW!","ZOOM!","BAM!"];
+  fx(ci,ca){const W2=lang==="zh"?["砰！","嗖！","轰！","哇！","呼！","啪！"]:lang==="ms"?["POW!","ZAP!","BUM!","WAH!","ZOOM!","BAM!"]:["POW!","ZAP!","BOOM!","WOW!","ZOOM!","BAM!"];
     if(ca>=0){const k=pop(ca)*Math.max(0,1-Math.max(0,ca-.7)*2);if(k>0){burst(210+rnd(ci,1)*60,150+rnd(ci,2)*60,90,this.dots[ci%8],W2[ci%6],k,-.2);burst(1070-rnd(ci,3)*60,160+rnd(ci,4)*60,80,this.dots[(ci+3)%8],W2[(ci+2)%6],k,.2)}}}},
  glam:{
   title:"pink",glow:V?"#b46bff":"#ff2f86",accent:"#ffffff",screen:V?"#3a0f5c":"#ff4fa3",dots:["#ff4fa3","#ffffff","#ffc2e6","#c86bff","#ff8ad8","#ffd1f0","#e040fb","#ff6ec7"],stroke:V?"#3a0f5c":"#a0105c",
@@ -673,7 +690,7 @@ function frame(){
     confetti(940,92,t-ta,k,46,520,Wd.dots);
   }
   if(sec.s==="pre"){
-    const P=THM.pre[lang==="ms"?1:0],rel=Math.min(1,Math.floor(age/BAR)),a2=age-rel*BAR,flash=Math.exp(-((bp*(rel?2:1))%1)*5);
+    const P=THM.pre[PI()],rel=Math.min(1,Math.floor(age/BAR)),a2=age-rel*BAR,flash=Math.exp(-((bp*(rel?2:1))%1)*5);
     g.fillStyle=`rgba(255,255,255,${flash*.08*(rel+1)})`;g.fillRect(0,0,W,H);
     fitText(P[0],W/2,rel?150:300,rel?70:130,"#fff",TO({sc:rel?1:pop(age)*(1+pulse*.05),glow:Wd.glow}));
     if(rel)fitText(P[1],W/2,320,124,Wd.title,TO({sc:pop(a2)*(1+pulse*.06),glow:Wd.glow,sw:18}));
