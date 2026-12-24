@@ -44,9 +44,11 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void speakWith(String text, String lang, float rate, float pitch, String voiceName) {
             if (!ttsReady || text == null) return;
-            Locale want = "ms".equals(lang) ? new Locale("ms", "MY") : Locale.US;
+            Locale want = "ms".equals(lang) ? new Locale("ms", "MY") : "zh".equals(lang) ? Locale.SIMPLIFIED_CHINESE : Locale.US;
             int ok = tts.setLanguage(want);
             if (ok < 0 && "ms".equals(lang)) ok = tts.setLanguage(new Locale("id", "ID"));
+            if (ok < 0 && "zh".equals(lang)) ok = tts.setLanguage(Locale.CHINESE);
+            if (ok < 0 && "zh".equals(lang)) ok = tts.setLanguage(Locale.TRADITIONAL_CHINESE);
             if (ok < 0) tts.setLanguage(Locale.US);
             if (voiceName != null && voiceName.length() > 0 && Build.VERSION.SDK_INT >= 21) {
                 try {
@@ -60,14 +62,14 @@ public class MainActivity extends Activity {
             if (Build.VERSION.SDK_INT >= 21) tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "tt");
         }
 
-        /** Installed voices for "ms" or "en" as JSON: [{"n":name,"c":country,"net":needsInternet}]. */
+        /** Installed voices for "ms", "en" or "zh" (Mandarin) as JSON: [{"n":name,"c":country,"net":needsInternet}]. */
         @JavascriptInterface
         public String voices(String lang) {
             StringBuilder sb = new StringBuilder("[");
             if (!ttsReady || Build.VERSION.SDK_INT < 21) return "[]";
             try {
                 java.util.Set<android.speech.tts.Voice> all = tts.getVoices();
-                String[] langs = "ms".equals(lang) ? new String[] {"ms", "msa", "zsm"} : new String[] {"en", "eng"};
+                String[] langs = "ms".equals(lang) ? new String[] {"ms", "msa", "zsm"} : "zh".equals(lang) ? new String[] {"zh", "zho", "chi", "cmn"} : new String[] {"en", "eng"};
                 for (int pass = 0; pass < 2 && sb.length() == 1; pass++) {
                     if (pass == 1 && "ms".equals(lang)) langs = new String[] {"id", "in", "ind"};
                     else if (pass == 1) break;
@@ -78,6 +80,7 @@ public class MainActivity extends Activity {
                         for (String x : langs) if (x.equals(lg)) match = true;
                         if (!match) continue;
                         if ("en".equals(lang) && !(c.equals("US") || c.equals("GB") || c.equals("AU") || c.equals("IN"))) continue;
+                        if ("zh".equals(lang) && (c.equals("HK") || c.equals("MO") || "yue".equals(l.getVariant()))) continue; // Cantonese
                         if (v.getFeatures() != null && v.getFeatures().contains("notInstalled")) continue;
                         if (sb.length() > 1) sb.append(',');
                         sb.append("{\"n\":\"").append(v.getName().replace("\"", "").replace("\\", ""))
