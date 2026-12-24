@@ -15,6 +15,7 @@ Download [apk/TimesTables.apk](apk/TimesTables.apk) (also at https://khainfo.git
 
 | File | Version (code) | What changed |
 |---|---|---|
+| [TimesTables-v2.8.apk](apk/TimesTables-v2.8.apk) | 2.8 (10) | Mandarin (中文) voice: speaks and lists the phone's Chinese voices |
 | [TimesTables-v2.7.apk](apk/TimesTables-v2.7.apk) | 2.7 (9) | Download button for new APKs opens the browser; app reports its version |
 | [TimesTables-v2.6.apk](apk/TimesTables-v2.6.apk) | 2.6 (8) | Voice picker: lists the phone's voices and speaks with the chosen one |
 | [TimesTables-v2.5.apk](apk/TimesTables-v2.5.apk) | 2.5 (7) | Uses the phone's own voice (text-to-speech) for the quiz and the music video |

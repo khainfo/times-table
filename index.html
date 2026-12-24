@@ -39,6 +39,8 @@
   .top .prog { flex: 1; text-align: center; font-weight: 800; font-size: 18px; }
   .top .streak { min-width: 60px; text-align: right; color: #ff7a00; font-weight: 900; font-size: 22px; }
   .langbtn { font-size: 17px !important; font-weight: 900; }
+  .langbtn.zh { font-size: 14px !important; }
+  .top h1 { white-space: nowrap; }
   .iconbtn { background: #fff; color: #333; width: 46px; height: 46px; padding: 0; font-size: 22px; border-radius: 50%; text-shadow: none; }
   .dots { display: flex; justify-content: center; gap: 5px; margin: 8px 0 4px; flex-wrap: wrap; }
   .dots i { width: 16px; height: 16px; border-radius: 50%; background: rgba(255,255,255,.9); box-shadow: inset 0 0 0 2px #d9cfe6; }
@@ -137,7 +139,7 @@
 <div id="app"></div>
 <script>
 "use strict";
-var VERSION = "4.3";
+var VERSION = "4.4";
 var MAX = 12, ROUND = 10;
 var C = { purple: "#7b5cff", green: "#34c759", red: "#ff5a5f", orange: "#ff9f1c", blue: "#4f8cff", grey: "#9e8fb2", pink: "#ff5fa2" };
 var TC = ["#ff6b6b","#ff5fa2","#c86bfa","#8f6bff","#5c7cfa","#38b6ff","#20c997","#40c057","#94d82d","#fcc419","#ff922b","#e8590c"];
@@ -149,21 +151,31 @@ var STICKERS2_EN = [["🐸","Frog"],["🐙","Octopus"],["🦋","Butterfly"],["�
                 ["🦒","Giraffe"],["🐘","Elephant"],["🦓","Zebra"],["🦜","Parrot"],["🐳","Whale"],["🦖","Dinosaur"]];
 var STICKERS2_MS = [["🐸","Katak"],["🐙","Sotong"],["🦋","Rama-rama"],["🐢","Penyu"],["🦉","Burung Hantu"],["🐬","Lumba-lumba"],
                 ["🦒","Zirafah"],["🐘","Gajah"],["🦓","Kuda Belang"],["🦜","Kakak Tua"],["🐳","Paus"],["🦖","Dinosaur"]];
-var STICKERS = LANG === "ms" ? STICKERS_MS : STICKERS_EN, STICKERS2 = LANG === "ms" ? STICKERS2_MS : STICKERS2_EN;
+var STICKERS_ZH = [["🐤","小鸡"],["🐱","小猫"],["🐰","小兔子"],["🐼","熊猫"],["🦊","狐狸"],["🐨","考拉"],
+                ["🐯","老虎"],["🦁","狮子"],["🐵","猴子"],["🐧","企鹅"],["🦄","独角兽"],["🦚","孔雀"]];
+var STICKERS2_ZH = [["🐸","青蛙"],["🐙","章鱼"],["🦋","蝴蝶"],["🐢","乌龟"],["🦉","猫头鹰"],["🐬","海豚"],
+                ["🦒","长颈鹿"],["🐘","大象"],["🦓","斑马"],["🦜","鹦鹉"],["🐳","鲸鱼"],["🦖","恐龙"]];
+var STICKERS, STICKERS2;
 var PRAISE_EN = ["Great job!","Awesome!","Super!","You got it!","Brilliant!","Well done!","Fantastic!","Yes! Correct!","Amazing!","Spot on!","You're a star!","Wow, clever!"];
 var COMFORT_EN = ["Almost! Let's remember it.","Good try! Look again.","Oops! You'll get it next time.","No worries, keep going!"];
 var PRAISE_MS = ["Bagus!","Hebat!","Super!","Betul!","Pandai!","Syabas!","Terbaik!","Ya! Betul!","Menakjubkan!","Tepat sekali!","Kamu bintang!","Wah, bijaknya!"];
 var COMFORT_MS = ["Hampir! Jom ingat.","Cubaan yang baik! Lihat semula.","Alamak! Lain kali boleh.","Tak apa, teruskan!"];
-var PRAISE = LANG === "ms" ? PRAISE_MS : PRAISE_EN, COMFORT = LANG === "ms" ? COMFORT_MS : COMFORT_EN;
+var PRAISE_ZH = ["做得好！","太棒了！","超级棒！","答对了！","真聪明！","很好！","好极了！","对！正确！","了不起！","完全正确！","你是明星！","哇，真厉害！"];
+var COMFORT_ZH = ["差一点！我们来记住它。","试得好！再看一看。","哎呀！下次就会了。","没关系，继续加油！"];
+var PRAISE, COMFORT;
 var X = "×";
 // ---------- language (Malay default) ----------
+// "ms" = Bahasa Melayu, "en" = English, "zh" = Mandarin (Simplified Chinese). The language button goes BM → EN → 中文 → BM.
+var LANGS = ["ms", "en", "zh"], LANG_LABEL = { ms: "BM", en: "EN", zh: "中文" };
 var LANG = "ms";
-try { var _st = JSON.parse(localStorage.getItem("tt") || "{}"); if (_st.lang === "en") LANG = "en"; } catch (e) {}
-document.documentElement.lang = LANG;
-function L(en, ms) { return LANG === "ms" ? ms : en; }
-// the word lists above were picked before LANG was read, so pick them again now
-STICKERS = LANG === "ms" ? STICKERS_MS : STICKERS_EN; STICKERS2 = LANG === "ms" ? STICKERS2_MS : STICKERS2_EN;
-PRAISE = LANG === "ms" ? PRAISE_MS : PRAISE_EN; COMFORT = LANG === "ms" ? COMFORT_MS : COMFORT_EN;
+try { var _st = JSON.parse(localStorage.getItem("tt") || "{}"); if (LANGS.indexOf(_st.lang) >= 0) LANG = _st.lang; } catch (e) {}
+function L(en, ms, zh) { return LANG === "ms" ? ms : LANG === "zh" && zh !== undefined ? zh : en; }
+function useLang() {
+  document.documentElement.lang = LANG === "zh" ? "zh-CN" : LANG;
+  STICKERS = L(STICKERS_EN, STICKERS_MS, STICKERS_ZH); STICKERS2 = L(STICKERS2_EN, STICKERS2_MS, STICKERS2_ZH);
+  PRAISE = L(PRAISE_EN, PRAISE_MS, PRAISE_ZH); COMFORT = L(COMFORT_EN, COMFORT_MS, COMFORT_ZH);
+}
+useLang();
 
 // ---------- storage ----------
 var store = {};
@@ -184,15 +196,15 @@ function passed(t, m) { return best(t, m) >= PASS_STARS; }
 function unlocked(t) { return t <= 1 || (passed(t - 1, 0) && passed(t - 1, 1)); }
 function lockMsg(t) {
   var need = [];
-  if (!passed(t - 1, 0)) need.push(L("In order", "Ikut turutan"));
-  if (!passed(t - 1, 1)) need.push(L("Mixed up", "Bercampur"));
+  if (!passed(t - 1, 0)) need.push(L("In order", "Ikut turutan", "按顺序"));
+  if (!passed(t - 1, 1)) need.push(L("Mixed up", "Bercampur", "打乱顺序"));
   return L("🔒 To unlock the " + t + " times table, get 10 of 12 right in the " + (t - 1) + " times table: " + need.join(" and ") + ".",
-           "🔒 Untuk buka sifir " + t + ", jawab 10 daripada 12 betul dalam sifir " + (t - 1) + ": " + need.join(" dan ") + ".");
+           "🔒 Untuk buka sifir " + t + ", jawab 10 daripada 12 betul dalam sifir " + (t - 1) + ": " + need.join(" dan ") + ".", "🔒 要解锁" + t + "的乘法表，请在" + (t - 1) + "的乘法表中答对12题里的10题：" + need.join("和") + "。");
 }
 function hasSticker(t, m) { return !!get("sticker_" + mk(m) + "_" + t, false); }
 function stk(t, m) { return (m ? STICKERS2 : STICKERS)[t - 1]; }
 function stickerCount() { var n = 0; for (var t = 1; t <= MAX; t++) for (var m = 0; m < 2; m++) if (hasSticker(t, m)) n++; return n; }
-function modeName(m) { return m ? L("🔀 Mixed up", "🔀 Bercampur") : L("🔢 In order", "🔢 Ikut turutan"); }
+function modeName(m) { return m ? L("🔀 Mixed up", "🔀 Bercampur", "🔀 打乱顺序") : L("🔢 In order", "🔢 Ikut turutan", "🔢 按顺序"); }
 // Stars and stickers won before the two modes were split count for "in order"
 (function () {
   var changed = false;
@@ -310,28 +322,31 @@ function listVoices(lang) {
   var out = [];
   try {
     if (window.AndroidVoice) {
-      if (!AndroidVoice.voices) return null;
+      if (!AndroidVoice.voices || (lang === "zh" && !apkHasZh())) return null;
       JSON.parse(AndroidVoice.voices(lang)).forEach(function (v) { out.push({ id: v.n, net: v.net, c: v.c }); });
     } else if (window.speechSynthesis) {
       speechSynthesis.getVoices().forEach(function (v) {
         var l = v.lang.toLowerCase();
-        if (lang === "ms" ? /^(ms|id)/.test(l) : /^en/.test(l)) out.push({ id: v.name, net: !v.localService, c: v.lang });
+        if (lang === "ms" ? /^(ms|id)/.test(l) : lang === "zh" ? /^(zh|cmn)/.test(l) && !/hk|yue|hant/.test(l) : /^en/.test(l)) out.push({ id: v.name, net: !v.localService, c: v.lang });
       });
     }
   } catch (e) {}
   out.sort(function (a, b) { return (a.net - b.net) || (a.c < b.c ? -1 : a.c > b.c ? 1 : 0) || (a.id < b.id ? -1 : 1); });
   return out;
 }
+// The phone app learnt Mandarin in 2.8. Older ones would read Chinese with an English voice, so they stay quiet in 中文.
+function apkHasZh() { var v = apkVersion(); return !v || verAtLeast(v, "2.8"); }
 function speak(text) {
   try {
     if (!get("voice", true)) return;
+    if (LANG === "zh" && window.AndroidVoice && !apkHasZh()) return;
     var r = RATES[get("speed", 1)] || RATES[1], vn = get("voice_" + LANG, "");
     if (window.AndroidVoice) { // Android app: phone's own voice
       if (AndroidVoice.speakWith) AndroidVoice.speakWith(String(text), LANG, r, 1.3, vn); else AndroidVoice.speak(String(text), LANG, r, 1.3);
       return;
     }
     if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
-    var u = new SpeechSynthesisUtterance(text); u.lang = LANG === "ms" ? "ms-MY" : "en-US"; u.rate = r * 1.05; u.pitch = 1.3; u.volume = 0.9;
+    var u = new SpeechSynthesisUtterance(text); u.lang = L("en-US", "ms-MY", "zh-CN"); u.rate = r * 1.05; u.pitch = 1.3; u.volume = 0.9;
     speechSynthesis.getVoices().forEach(function (v) { if (v.name === vn) { u.voice = v; u.lang = v.lang; } });
     speechSynthesis.cancel(); speechSynthesis.speak(u);
   } catch (e) {}
@@ -411,17 +426,15 @@ function show(nodes, name) {
 window.addEventListener("popstate", function () { if (screen !== "home") showHome(); });
 function voiceBtn() {
   var b = btn("🗣️", "#fff", "iconbtn", function () { showVoice(); });
-  b.title = L("Voice and speed", "Suara dan kelajuan");
+  b.title = L("Voice and speed", "Suara dan kelajuan", "声音和速度");
   return b;
 }
 function langBtn() {
-  var b = btn(LANG === "ms" ? "BM" : "EN", "#fff", "iconbtn langbtn", function () {
-    LANG = LANG === "ms" ? "en" : "ms"; set("lang", LANG); document.documentElement.lang = LANG;
-    STICKERS = LANG === "ms" ? STICKERS_MS : STICKERS_EN; STICKERS2 = LANG === "ms" ? STICKERS2_MS : STICKERS2_EN;
-    PRAISE = LANG === "ms" ? PRAISE_MS : PRAISE_EN; COMFORT = LANG === "ms" ? COMFORT_MS : COMFORT_EN;
-    if (CUR) CUR(); else b.innerHTML = LANG === "ms" ? "BM" : "EN";
+  var b = btn(LANG_LABEL[LANG], "#fff", "iconbtn langbtn" + (LANG === "zh" ? " zh" : ""), function () {
+    LANG = LANGS[(LANGS.indexOf(LANG) + 1) % LANGS.length]; set("lang", LANG); useLang();
+    if (CUR) CUR(); else { b.innerHTML = LANG_LABEL[LANG]; b.classList.toggle("zh", LANG === "zh"); }
   }, true);
-  b.title = "Bahasa / Language";
+  b.title = "Bahasa / Language / 语言";
   return b;
 }
 function musicBtn() {
@@ -445,27 +458,27 @@ function showHome() {
   })(i);
   var typeMode = get("type_mode", false);
   show([
-    el("div", { "class": "top" }, [el("div", { style: "width:150px" }), el("div", { style: "flex:1" }, [el("h1", { text: L("Times Tables", "Sifir") })]), voiceBtn(), langBtn(), musicBtn()]),
+    el("div", { "class": "top" }, [el("div", { style: "width:150px" }), el("div", { style: "flex:1" }, [el("h1", { text: L("Times Tables", "Sifir", "乘法表") })]), voiceBtn(), langBtn(), musicBtn()]),
     el("div", { "class": "stats" }, [
       el("span", { "class": "pill", style: "color:#e8a200", text: "★ " + total + " / " + (MAX * 6) }),
       el("span", { "class": "pill", style: "color:#c2255c", text: "🏆 " + stickerCount() + " / " + (MAX * 2) }),
-      el("span", { "class": "pill", style: "color:#2b8a3e", text: "⭐ " + masteredCount() + " / 78 " + L("facts", "fakta") }),
-      dayStreak() > 1 ? el("span", { "class": "pill", style: "color:#e8590c", text: "🔥 " + dayStreak() + " " + L("days", "hari") }) : null
+      el("span", { "class": "pill", style: "color:#2b8a3e", text: "⭐ " + masteredCount() + " / 78 " + L("facts", "fakta", "道题") }),
+      dayStreak() > 1 ? el("span", { "class": "pill", style: "color:#e8590c", text: "🔥 " + dayStreak() + " " + L("days", "hari", "天") }) : null
     ]),
-    btn(L("⏰&nbsp; Today's 5 minutes", "⏰&nbsp; 5 minit hari ini") + (get("last_day", 0) === today() ? " ✔" : ""), C.purple, "wide", function () { startQuiz("today", 0); }),
-    el("div", { "class": "sub", style: "margin-top:16px", text: L("Or pick a table to practise", "Atau pilih sifir untuk berlatih") }),
+    btn(L("⏰&nbsp; Today's 5 minutes", "⏰&nbsp; 5 minit hari ini", "⏰&nbsp; 今天的5分钟") + (get("last_day", 0) === today() ? " ✔" : ""), C.purple, "wide", function () { startQuiz("today", 0); }),
+    el("div", { "class": "sub", style: "margin-top:16px", text: L("Or pick a table to practise", "Atau pilih sifir untuk berlatih", "或者选一个乘法表来练习") }),
     grid,
-    btn(L("🎲&nbsp; Mixed: all tables", "🎲&nbsp; Campur: semua sifir"), C.blue, "wide", function () { startQuiz("mixed", 0); }),
-    btn(L("🧠&nbsp; Tricky ones (", "🧠&nbsp; Yang susah (") + tricky().length + ")", C.red, "wide", function () { startQuiz("tricky", 0); }),
+    btn(L("🎲&nbsp; Mixed: all tables", "🎲&nbsp; Campur: semua sifir", "🎲&nbsp; 混合：所有乘法表"), C.blue, "wide", function () { startQuiz("mixed", 0); }),
+    btn(L("🧠&nbsp; Tricky ones (", "🧠&nbsp; Yang susah (", "🧠&nbsp; 难题 (") + tricky().length + ")", C.red, "wide", function () { startQuiz("tricky", 0); }),
     el("div", { "class": "grid2" }, [
-      btn(L("📖 Learn", "📖 Belajar"), C.green, "wide", function () { showLearn(get("last_learn", 1)); }),
-      btn(L("🗺️ Facts map", "🗺️ Peta fakta"), C.orange, "wide", showMap)
+      btn(L("📖 Learn", "📖 Belajar", "📖 学习"), C.green, "wide", function () { showLearn(get("last_learn", 1)); }),
+      btn(L("🗺️ Facts map", "🗺️ Peta fakta", "🗺️ 乘法地图"), C.orange, "wide", showMap)
     ]),
-    btn(L("🏆&nbsp; My stickers", "🏆&nbsp; Pelekat saya"), C.pink, "wide", showStickers),
-    el("div", { "class": "sub", style: "margin-top:18px", text: L("How do you want to answer?", "Bagaimana mahu jawab?") }),
+    btn(L("🏆&nbsp; My stickers", "🏆&nbsp; Pelekat saya", "🏆&nbsp; 我的贴纸"), C.pink, "wide", showStickers),
+    el("div", { "class": "sub", style: "margin-top:18px", text: L("How do you want to answer?", "Bagaimana mahu jawab?", "你想怎么回答？") }),
     el("div", { "class": "grid2" }, [
-      btn(L("Pick an answer", "Pilih jawapan"), typeMode ? C.grey : C.orange, "toggle", function () { set("type_mode", false); showHome(); }),
-      btn(L("Type the answer", "Taip jawapan"), typeMode ? C.orange : C.grey, "toggle", function () { set("type_mode", true); showHome(); })
+      btn(L("Pick an answer", "Pilih jawapan", "选答案"), typeMode ? C.grey : C.orange, "toggle", function () { set("type_mode", false); showHome(); }),
+      btn(L("Type the answer", "Taip jawapan", "输入答案"), typeMode ? C.orange : C.grey, "toggle", function () { set("type_mode", true); showHome(); })
     ]),
     verRow()
   ], "home");
@@ -476,16 +489,16 @@ function showTableMenu(t) {
   if (!unlocked(t)) {
     Snd.wrong();
     show([
-      el("div", { "class": "top" }, [btn(L("← Home", "← Utama"), C.grey, "home", showHome), el("div", { style: "flex:1" }), musicBtn()]),
+      el("div", { "class": "top" }, [btn(L("← Home", "← Utama", "← 主页"), C.grey, "home", showHome), el("div", { style: "flex:1" }), musicBtn()]),
       el("div", { "class": "center bounce", style: "font-size:90px;margin-top:30px", text: "🔒" }),
-      el("h1", { style: "font-size:36px", text: L("The " + t + " times table is locked", "Sifir " + t + " masih berkunci") }),
+      el("h1", { style: "font-size:36px", text: L("The " + t + " times table is locked", "Sifir " + t + " masih berkunci", t + "的乘法表还锁着") }),
       el("div", { "class": "card", style: "margin:14px 0;font-weight:900;font-size:20px;text-align:center;line-height:1.4", text: lockMsg(t) }),
       el("div", { "class": "grid2" }, [
-        el("div", { "class": "card center", style: "font-weight:900" }, [L("🔢 In order", "🔢 Ikut turutan"), el("div", { style: "font-size:30px", text: passed(t - 1, 0) ? "✅" : "⬜" })]),
-        el("div", { "class": "card center", style: "font-weight:900" }, [L("🔀 Mixed up", "🔀 Bercampur"), el("div", { style: "font-size:30px", text: passed(t - 1, 1) ? "✅" : "⬜" })])
+        el("div", { "class": "card center", style: "font-weight:900" }, [L("🔢 In order", "🔢 Ikut turutan", "🔢 按顺序"), el("div", { style: "font-size:30px", text: passed(t - 1, 0) ? "✅" : "⬜" })]),
+        el("div", { "class": "card center", style: "font-weight:900" }, [L("🔀 Mixed up", "🔀 Bercampur", "🔀 打乱顺序"), el("div", { style: "font-size:30px", text: passed(t - 1, 1) ? "✅" : "⬜" })])
       ]),
-      btn(L("Go to the " + (t - 1) + " times table ➜", "Pergi ke sifir " + (t - 1) + " ➜"), TC[t - 2], "wide", function () { showTableMenu(t - 1); }),
-      btn(L("📖&nbsp; Learn the " + t + " times table", "📖&nbsp; Belajar sifir " + t), C.green, "wide", function () { showLearn(t); })
+      btn(L("Go to the " + (t - 1) + " times table ➜", "Pergi ke sifir " + (t - 1) + " ➜", "去" + (t - 1) + "的乘法表 ➜"), TC[t - 2], "wide", function () { showTableMenu(t - 1); }),
+      btn(L("📖&nbsp; Learn the " + t + " times table", "📖&nbsp; Belajar sifir " + t, "📖&nbsp; 学习" + t + "的乘法表"), C.green, "wide", function () { showLearn(t); })
     ], "menu");
     return;
   }
@@ -494,26 +507,26 @@ function showTableMenu(t) {
     return el("div", { "class": "card mcard" }, [
       el("div", { "class": "msticker bounce" + (got ? "" : " locked"), text: st[0] }),
       el("div", { "class": "mstars", text: starStr(best(t, m)) + (passed(t, m) ? " ✅" : "") }),
-      el("div", { "class": "mtxt", text: got ? L("You won the " + st[1] + "! 🎉", "Kamu menang " + st[1] + "! 🎉") : L("All 12 right first time wins the " + st[1], "12 betul pada cubaan pertama menang " + st[1]) }),
-      btn(m ? L("🔀 Mixed up", "🔀 Bercampur") : L("🔢 In order", "🔢 Ikut turutan") + "<small>1" + X + t + ", 2" + X + t + ", ...</small>", m ? C.purple : TC[t - 1], "mbtn", function () { startQuiz("table", t, !m); })
+      el("div", { "class": "mtxt", text: got ? L("You won the " + st[1] + "! 🎉", "Kamu menang " + st[1] + "! 🎉", "你赢得了" + st[1] + "！🎉") : L("All 12 right first time wins the " + st[1], "12 betul pada cubaan pertama menang " + st[1], "第一次就全对12题，赢得" + st[1]) }),
+      btn(m ? L("🔀 Mixed up", "🔀 Bercampur", "🔀 打乱顺序") : L("🔢 In order", "🔢 Ikut turutan", "🔢 按顺序") + "<small>1" + X + t + ", 2" + X + t + ", ...</small>", m ? C.purple : TC[t - 1], "mbtn", function () { startQuiz("table", t, !m); })
     ]);
   }
   show([
-    el("div", { "class": "top" }, [btn(L("← Home", "← Utama"), C.grey, "home", showHome), el("div", { style: "flex:1" }), voiceBtn(), langBtn(), musicBtn()]),
-    el("h1", { style: "font-size:44px;margin-top:10px", text: L("The " + t + " times table", "Sifir " + t) }),
-    el("div", { "class": "sub", text: L("Two quizzes, two stickers to win!", "Dua kuiz, dua pelekat untuk dimenangi!") }),
-    t < MAX && !unlocked(t + 1) ? el("div", { "class": "center", style: "font-weight:800;font-size:15px", text: L("Get 10 of 12 right in both to unlock the " + (t + 1) + " times table 🔓", "Jawab 10 daripada 12 betul dalam kedua-duanya untuk buka sifir " + (t + 1) + " 🔓") }) : null,
+    el("div", { "class": "top" }, [btn(L("← Home", "← Utama", "← 主页"), C.grey, "home", showHome), el("div", { style: "flex:1" }), voiceBtn(), langBtn(), musicBtn()]),
+    el("h1", { style: "font-size:44px;margin-top:10px", text: L("The " + t + " times table", "Sifir " + t, t + "的乘法表") }),
+    el("div", { "class": "sub", text: L("Two quizzes, two stickers to win!", "Dua kuiz, dua pelekat untuk dimenangi!", "两个测验，赢两张贴纸！") }),
+    t < MAX && !unlocked(t + 1) ? el("div", { "class": "center", style: "font-weight:800;font-size:15px", text: L("Get 10 of 12 right in both to unlock the " + (t + 1) + " times table 🔓", "Jawab 10 daripada 12 betul dalam kedua-duanya untuk buka sifir " + (t + 1) + " 🔓", "两个都答对12题里的10题，就能解锁" + (t + 1) + "的乘法表 🔓") }) : null,
     el("div", { "class": "grid2", style: "margin:10px 0" }, [modeCard(0), modeCard(1)]),
-    btn(L("📖&nbsp; Learn it first", "📖&nbsp; Belajar dulu"), C.green, "wide", function () { showLearn(t); })
+    btn(L("📖&nbsp; Learn it first", "📖&nbsp; Belajar dulu", "📖&nbsp; 先学习"), C.green, "wide", function () { showLearn(t); })
   ], "menu");
 }
 
 // ---------- voice and speed ----------
 function showVoice() {
-  var sample = L("3 times 2 equals 6", "3 darab 2 sama dengan 6");
+  var sample = L("3 times 2 equals 6", "3 darab 2 sama dengan 6", "3乘2等于6");
   var sp = get("speed", 1), cur = get("voice_" + LANG, "");
   var srow = el("div", { "class": "grid3" });
-  [[L("🐢 Slow", "🐢 Perlahan"), 2], [L("🚶 Normal", "🚶 Sederhana"), 1], [L("🐇 Fast", "🐇 Laju"), 0]].forEach(function (o) {
+  [[L("🐢 Slow", "🐢 Perlahan", "🐢 慢"), 2], [L("🚶 Normal", "🚶 Sederhana", "🚶 普通"), 1], [L("🐇 Fast", "🐇 Laju", "🐇 快"), 0]].forEach(function (o) {
     var b = btn(o[0], sp === o[1] ? C.orange : C.grey, "", function () { set("speed", o[1]); showVoice(); speak(sample); });
     b.style.fontSize = "18px"; b.style.minHeight = "60px";
     srow.appendChild(b);
@@ -525,20 +538,20 @@ function showVoice() {
     list.appendChild(b);
   }
   if (vs === null) {
-    list.appendChild(el("div", { "class": "fact", style: "font-size:18px", text: L("Install the new app (version 2.6) to choose a voice.", "Pasang aplikasi baru (versi 2.6) untuk pilih suara.") }));
+    list.appendChild(el("div", { "class": "fact", style: "font-size:18px", text: LANG === "zh" ? "请安装新版应用（2.8版）来听中文声音。" : L("Install the new app (version 2.6) to choose a voice.", "Pasang aplikasi baru (versi 2.6) untuk pilih suara.", "请安装新版应用（2.6版）来选择声音。") }));
   } else {
-    row(L("⭐ Phone's usual voice", "⭐ Suara biasa telefon"), "");
-    vs.forEach(function (v, i) { row(L("Voice ", "Suara ") + (i + 1) + (v.c ? " · " + v.c : "") + (v.net ? L("  🌐 needs internet", "  🌐 perlu internet") : ""), v.id); });
-    if (!vs.length) list.appendChild(el("div", { "class": "center", style: "font-weight:700;margin-top:8px", text: L("No other voices yet. Add them in the phone's Settings › Text-to-speech output › Install voice data.", "Belum ada suara lain. Tambah di Tetapan telefon › Output teks ke pertuturan › Pasang data suara.") }));
+    row(L("⭐ Phone's usual voice", "⭐ Suara biasa telefon", "⭐ 手机默认的声音"), "");
+    vs.forEach(function (v, i) { row(L("Voice ", "Suara ", "声音 ") + (i + 1) + (v.c ? " · " + v.c : "") + (v.net ? L("  🌐 needs internet", "  🌐 perlu internet", "  🌐 需要网络") : ""), v.id); });
+    if (!vs.length) list.appendChild(el("div", { "class": "center", style: "font-weight:700;margin-top:8px", text: L("No other voices yet. Add them in the phone's Settings › Text-to-speech output › Install voice data.", "Belum ada suara lain. Tambah di Tetapan telefon › Output teks ke pertuturan › Pasang data suara.", "还没有中文声音。请在手机的 设置 › 文字转语音输出 › 安装语音数据 › 中文（中国）中添加。") }));
   }
   show([topBar(),
-    el("h1", { text: L("Voice and speed", "Suara dan kelajuan") }),
-    el("div", { "class": "sub", style: "margin-top:10px", text: L("How fast should the voice talk?", "Berapa laju suara bercakap?") }),
+    el("h1", { text: L("Voice and speed", "Suara dan kelajuan", "声音和速度") }),
+    el("div", { "class": "sub", style: "margin-top:10px", text: L("How fast should the voice talk?", "Berapa laju suara bercakap?", "声音要说多快？") }),
     srow,
-    el("div", { "class": "sub", style: "margin-top:16px", text: L("Choose an English voice", "Pilih suara Bahasa Melayu") }),
+    el("div", { "class": "sub", style: "margin-top:16px", text: L("Choose an English voice", "Pilih suara Bahasa Melayu", "选择中文（普通话）声音") }),
     list,
-    el("div", { "class": "center", style: "font-size:14px;font-weight:700;margin-top:10px", text: L("Tap a voice to hear it. Switch to BM to choose the Malay voice.", "Tekan suara untuk dengar. Tukar ke EN untuk pilih suara Bahasa Inggeris.") }),
-    btn(L("▶ Hear it", "▶ Dengar"), C.green, "wide", function () { speak(sample); })
+    el("div", { "class": "center", style: "font-size:14px;font-weight:700;margin-top:10px", text: L("Tap a voice to hear it. Switch to BM or 中文 to choose the Malay or Mandarin voice.", "Tekan suara untuk dengar. Tukar ke EN atau 中文 untuk pilih suara Bahasa Inggeris atau Mandarin.", "点一个声音来听。切换到 BM 或 EN 可以选择马来语或英语的声音。") }),
+    btn(L("▶ Hear it", "▶ Dengar", "▶ 听一听"), C.green, "wide", function () { speak(sample); })
   ], "voice");
 }
 try { if (window.speechSynthesis) speechSynthesis.addEventListener("voiceschanged", function () { if (screen === "voice") showVoice(); }); } catch (e) {}
@@ -550,15 +563,15 @@ function showStickers() {
     var got = hasSticker(t, m), st = stk(t, m);
     grid.appendChild(el("div", { "class": "stk", onclick: function () { if (!got) showTableMenu(t); else { Snd.cheer(); FX.small(this); } } }, [
       el("div", { "class": "e" + (got ? "" : " locked"), text: st[0] }),
-      el("div", { "class": "n", style: "color:" + TC[t - 1], text: got ? st[1] : L(X + " " + t, "Sifir " + t) }),
+      el("div", { "class": "n", style: "color:" + TC[t - 1], text: got ? st[1] : L(X + " " + t, "Sifir " + t, t + "的乘法表") }),
       el("div", { "class": "m", text: m ? "🔀" : "🔢" })
     ]));
   })(t, m);
   var n = stickerCount();
   show([
-    el("div", { "class": "top" }, [btn(L("← Home", "← Utama"), C.grey, "home", showHome), el("div", { style: "flex:1" }), voiceBtn(), langBtn(), musicBtn()]),
-    el("h1", { text: L("My Stickers", "Pelekat Saya") }),
-    el("div", { "class": "sub", text: n === MAX * 2 ? L("You collected them all! Times tables champion! 👑", "Kamu kumpul semuanya! Juara sifir! 👑") : L(n + " of " + (MAX * 2) + " collected. Each table has 2: 🔢 in order and 🔀 mixed up!", n + " daripada " + (MAX * 2) + " dikumpul. Setiap sifir ada 2: 🔢 ikut turutan dan 🔀 bercampur!") }),
+    el("div", { "class": "top" }, [btn(L("← Home", "← Utama", "← 主页"), C.grey, "home", showHome), el("div", { style: "flex:1" }), voiceBtn(), langBtn(), musicBtn()]),
+    el("h1", { text: L("My Stickers", "Pelekat Saya", "我的贴纸") }),
+    el("div", { "class": "sub", text: n === MAX * 2 ? L("You collected them all! Times tables champion! 👑", "Kamu kumpul semuanya! Juara sifir! 👑", "你全部集齐了！乘法表冠军！👑") : L(n + " of " + (MAX * 2) + " collected. Each table has 2: 🔢 in order and 🔀 mixed up!", n + " daripada " + (MAX * 2) + " dikumpul. Setiap sifir ada 2: 🔢 ikut turutan dan 🔀 bercampur!", "已收集 " + n + " / " + (MAX * 2) + "。每个乘法表有2张：🔢 按顺序 和 🔀 打乱顺序！") }),
     grid
   ], "stickers");
   if (n === MAX * 2) FX.big(["👑", "⭐"]);
@@ -594,14 +607,14 @@ function dayStreak() { var last = get("last_day", 0); return last >= today() - 1
 // ---------- learn: path per table ----------
 var OBJ = ["🍎", "🍓", "🍊", "🍪", "⭐", "🌸", "🐞", "🍩", "🎈", "🐟", "🍇", "🧁"];
 function STEPS() {
-  return [["👀", L("See it", "Lihat"), L("Groups you can count", "Kumpulan yang boleh dikira")], ["🐸", L("Hop it", "Lompat"), L("Count along with the frog", "Kira bersama katak")],
-          ["💡", L("Trick", "Petua"), L("A secret shortcut", "Jalan pintas rahsia")], ["🃏", L("Flip cards", "Kad imbas"), L("Remember a few at a time", "Ingat sedikit demi sedikit")],
-          ["🎬", L("Music video", "Video muzik"), L("Sing along to the song", "Nyanyi bersama lagu")]];
+  return [["👀", L("See it", "Lihat", "看一看"), L("Groups you can count", "Kumpulan yang boleh dikira", "可以数的小组")], ["🐸", L("Hop it", "Lompat", "跳一跳"), L("Count along with the frog", "Kira bersama katak", "跟着青蛙一起数")],
+          ["💡", L("Trick", "Petua", "小窍门"), L("A secret shortcut", "Jalan pintas rahsia", "秘密捷径")], ["🃏", L("Flip cards", "Kad imbas", "翻卡片"), L("Remember a few at a time", "Ingat sedikit demi sedikit", "每次记住几个")],
+          ["🎬", L("Music video", "Video muzik", "音乐视频"), L("Sing along to the song", "Nyanyi bersama lagu", "跟着歌一起唱")]];
 }
 function stepDone(t, s) { return !!get("ls_" + t + "_" + s, false); }
 function setStepDone(t, s) { set("ls_" + t + "_" + s, true); }
 function topBar(back) {
-  return el("div", { "class": "top" }, [btn("← " + (back ? L("Back", "Kembali") : L("Home", "Utama")), C.grey, "home", back || showHome), el("div", { style: "flex:1" }), voiceBtn(), langBtn(), musicBtn()]);
+  return el("div", { "class": "top" }, [btn("← " + (back ? L("Back", "Kembali", "返回") : L("Home", "Utama", "主页")), C.grey, "home", back || showHome), el("div", { style: "flex:1" }), voiceBtn(), langBtn(), musicBtn()]);
 }
 function showLearn(t) {
   set("last_learn", t);
@@ -621,13 +634,13 @@ function showLearn(t) {
   });
   show([
     topBar(),
-    el("div", { "class": "center", style: "font-weight:800;font-size:14px;margin:2px 0", text: L("Easiest first: start on the left and work right", "Paling mudah dulu: mula dari kiri ke kanan") }),
+    el("div", { "class": "center", style: "font-weight:800;font-size:14px;margin:2px 0", text: L("Easiest first: start on the left and work right", "Paling mudah dulu: mula dari kiri ke kanan", "最简单的在前面：从左边开始，往右学") }),
     sel,
-    el("h1", { style: "font-size:30px", text: L("Learn the " + t + " times table", "Belajar sifir " + t) }),
+    el("h1", { style: "font-size:30px", text: L("Learn the " + t + " times table", "Belajar sifir " + t, "学习" + t + "的乘法表") }),
     steps,
     el("div", { "class": "row2", style: "margin-top:12px" }, [
-      btn(L("📋 Whole table", "📋 Seluruh sifir"), C.orange, "", function () { learnSheet(t); }),
-      btn(L("🎯 Quiz ", "🎯 Kuiz ") + X + t, C.green, "", function () { showTableMenu(t); })
+      btn(L("📋 Whole table", "📋 Seluruh sifir", "📋 整个乘法表"), C.orange, "", function () { learnSheet(t); }),
+      btn(L("🎯 Quiz ", "🎯 Kuiz ", "🎯 测验 ") + X + t, C.green, "", function () { showTableMenu(t); })
     ])
   ], "learn");
 }
@@ -645,7 +658,7 @@ function learnSee(t, b0) {
     clearInterval(anim);
     title.textContent = b + " " + X + " " + t + " = ?";
     title.style.color = C.purple;
-    caption.textContent = L(b + (b === 1 ? " group" : " groups") + " of " + t, b + " kumpulan " + t);
+    caption.textContent = L(b + (b === 1 ? " group" : " groups") + " of " + t, b + " kumpulan " + t, b + "组，每组" + t + "个");
     stage.innerHTML = "";
     var size = Math.max(14, Math.min(34, Math.floor((Math.min(innerWidth, 560) - 130) / t)));
     var rows = [];
@@ -670,9 +683,9 @@ function learnSee(t, b0) {
         Snd.correct(0);
       }
     }, Math.max(180, 450 - b * 20));
-    nxt.innerHTML = b < MAX ? "▶" : L("Next step ➜", "Langkah seterusnya ➜");
+    nxt.innerHTML = b < MAX ? "▶" : L("Next step ➜", "Langkah seterusnya ➜", "下一步 ➜");
   }
-  show([topBar(function () { showLearn(t); }), el("div", { "class": "heading", style: "color:" + TC[t - 1], text: L("👀 See it: the " + t + " times table", "👀 Lihat: sifir " + t) }),
+  show([topBar(function () { showLearn(t); }), el("div", { "class": "heading", style: "color:" + TC[t - 1], text: L("👀 See it: the " + t + " times table", "👀 Lihat: sifir " + t, "👀 看一看：" + t + "的乘法表") }),
         title, caption, stage, el("div", { "class": "row2" }, [prev, nxt])], "see");
   draw();
 }
@@ -681,7 +694,7 @@ function learnSee(t, b0) {
 function learnHop(t) {
   var pos = 0, phase = 1;
   var stones = el("div", { "class": "stones" });
-  var say = el("div", { "class": "bubble", text: L("Tap Hop! to count in " + t + "s", "Tekan Lompat! untuk kira lompat " + t) });
+  var say = el("div", { "class": "bubble", text: L("Tap Hop! to count in " + t + "s", "Tekan Lompat! untuk kira lompat " + t, "点 跳！ 每次数" + t + "个") });
   var area = el("div", { style: "min-height:150px" });
   var cells = [];
   for (var i = 0; i <= MAX; i++) { var s = el("div", { "class": "stone" }); cells.push(s); stones.appendChild(s); }
@@ -700,13 +713,13 @@ function learnHop(t) {
   }
   function phase1() {
     area.innerHTML = "";
-    var b = btn(L("🐸 Hop!", "🐸 Lompat!"), TC[t - 1], "wide", function () {
+    var b = btn(L("🐸 Hop!", "🐸 Lompat!", "🐸 跳！"), TC[t - 1], "wide", function () {
       if (pos < MAX) { hopTo(pos + 1); }
       if (pos === MAX) {
         Snd.cheer(); FX.small(stones);
-        say.textContent = L("You counted all the way to " + (MAX * t) + "! Now it's your turn.", "Kamu kira sampai " + (MAX * t) + "! Sekarang giliran kamu.");
+        say.textContent = L("You counted all the way to " + (MAX * t) + "! Now it's your turn.", "Kamu kira sampai " + (MAX * t) + "! Sekarang giliran kamu.", "你一直数到了" + (MAX * t) + "！现在轮到你了。");
         area.innerHTML = "";
-        area.appendChild(btn(L("Your turn! ➜", "Giliran kamu! ➜"), C.purple, "wide", function () { phase = 2; pos = 0; render(); phase2(); }));
+        area.appendChild(btn(L("Your turn! ➜", "Giliran kamu! ➜", "轮到你了！➜"), C.purple, "wide", function () { phase = 2; pos = 0; render(); phase2(); }));
       }
     }, true);
     area.appendChild(b);
@@ -715,12 +728,12 @@ function learnHop(t) {
     area.innerHTML = "";
     if (pos === MAX) {
       setStepDone(t, 1); Snd.fanfare(); FX.big(["🐸", "⭐"]);
-      say.textContent = L("Brilliant! The frog made it across! 🎉", "Pandai! Katak berjaya menyeberang! 🎉");
-      area.appendChild(btn(L("Next step: Trick ➜", "Seterusnya: Petua ➜"), C.green, "wide", function () { learnTrick(t); }));
+      say.textContent = L("Brilliant! The frog made it across! 🎉", "Pandai! Katak berjaya menyeberang! 🎉", "太棒了！青蛙过河了！🎉");
+      area.appendChild(btn(L("Next step: Trick ➜", "Seterusnya: Petua ➜", "下一步：小窍门 ➜"), C.green, "wide", function () { learnTrick(t); }));
       return;
     }
     var nextVal = (pos + 1) * t;
-    say.textContent = L("Where does the frog land next?  ", "Katak mendarat di mana?  ") + (pos * t) + " + " + t + " = ?";
+    say.textContent = L("Where does the frog land next?  ", "Katak mendarat di mana?  ", "青蛙下一步跳到哪里？  ") + (pos * t) + " + " + t + " = ?";
     var opts = [nextVal];
     [nextVal + 1, nextVal - 1, nextVal + t, nextVal - 2, nextVal + 2].forEach(function (v) { if (v > pos * t && opts.indexOf(v) < 0 && opts.length < 3) opts.push(v); });
     shuffle(opts);
@@ -728,14 +741,14 @@ function learnHop(t) {
     opts.forEach(function (v, i) {
       var bt = btn(String(v), CHOICE_COLS[i], "", function () {
         if (v === nextVal) { Snd.correct(0); hopTo(pos + 1); setTimeout(phase2, 700); area.innerHTML = ""; }
-        else { Snd.wrong(); bt.style.opacity = ".4"; say.textContent = L("Not that one. Count on " + t + " more from " + (pos * t) + ".", "Bukan itu. Tambah " + t + " lagi dari " + (pos * t) + "."); }
+        else { Snd.wrong(); bt.style.opacity = ".4"; say.textContent = L("Not that one. Count on " + t + " more from " + (pos * t) + ".", "Bukan itu. Tambah " + t + " lagi dari " + (pos * t) + ".", "不是这个。从" + (pos * t) + "再加" + t + "。"); }
       }, true);
       bt.style.height = "84px"; bt.style.fontSize = "34px";
       g.appendChild(bt);
     });
     area.appendChild(g);
   }
-  show([topBar(function () { showLearn(t); }), el("div", { "class": "heading", style: "color:" + TC[t - 1], text: L("🐸 Hop it: count in " + t + "s", "🐸 Lompat: kira lompat " + t) }),
+  show([topBar(function () { showLearn(t); }), el("div", { "class": "heading", style: "color:" + TC[t - 1], text: L("🐸 Hop it: count in " + t + "s", "🐸 Lompat: kira lompat " + t, "🐸 跳一跳：每次数" + t + "个") }),
         stones, el("div", { "class": "mascot" }, [el("div", { "class": "owl", text: "🦉" }), say]), area], "hop");
   render(); phase1();
 }
@@ -769,6 +782,20 @@ var TRICKS_MS = {
   11: ["Hingga 9, tulis nombor itu dua kali!", function (b) { if (b < 10) return b + " " + X + " 11 = " + b + "" + b + "."; return b + " " + X + " 10 = " + (10 * b) + ", tambah " + b + " = " + (11 * b) + "."; }],
   12: ["Darab 10, kemudian tambah darab 2.", function (b) { return b + " " + X + " 10 = " + (10 * b) + ", tambah " + b + " " + X + " 2 = " + (2 * b) + ". Jumlahnya " + (12 * b) + "."; }]
 };
+var TRICKS_ZH = {
+  1: ["任何数乘1都不变！", function (b) { return b + " " + X + " 1 就是 " + b + "。"; }],
+  2: ["乘2就是把它翻一倍。答案总是双数。", function (b) { return b + " 翻一倍是 " + (2 * b) + "，所以 " + b + " " + X + " 2 = " + (2 * b) + "。"; }],
+  3: ["每次数3个。答案的数字加起来是3、6或9！", function (b) { var a = 3 * b, s = String(a).split("").reduce(function (x, y) { return x + +y; }, 0); return b + " " + X + " 3 = " + a + (a > 9 ? "   (" + String(a).split("").join(" + ") + " = " + s + ")" : "") + "。"; }],
+  4: ["翻一倍，再翻一倍！", function (b) { return b + " 翻一倍是 " + (2 * b) + "，再翻一倍是 " + (4 * b) + "。所以 " + b + " " + X + " 4 = " + (4 * b) + "。"; }],
+  5: ["答案的最后一位总是5或0。它是乘10的一半！", function (b) { return b + " " + X + " 10 = " + (10 * b) + "，一半是 " + (5 * b) + "。所以 " + b + " " + X + " 5 = " + (5 * b) + "。"; }],
+  6: ["先乘5，再加一组。", function (b) { return b + " " + X + " 5 = " + (5 * b) + "，再加 " + b + " = " + (6 * b) + "。所以 " + b + " " + X + " 6 = " + (6 * b) + "。"; }],
+  7: ["用你已经知道的题！3 " + X + " 7 和 7 " + X + " 3 一样。还有 56 = 7 " + X + " 8（5、6、7、8！）。", function (b) { return b + " " + X + " 5 = " + (5 * b) + "，加上 " + b + " " + X + " 2 = " + (2 * b) + "。一共 " + (7 * b) + "。所以 " + b + " " + X + " 7 = " + (7 * b) + "。"; }],
+  8: ["翻一倍、翻一倍、再翻一倍！", function (b) { return b + " → " + (2 * b) + " → " + (4 * b) + " → " + (8 * b) + "。所以 " + b + " " + X + " 8 = " + (8 * b) + "。"; }],
+  9: ["手指窍门！伸出10根手指，把第N根手指弯下来。左边的手指是十位，右边的手指是个位。", function (b) { if (b > 10) return b + " " + X + " 9：先算 " + b + " " + X + " 10 = " + (10 * b) + "，再减 " + b + " = " + (9 * b) + "。"; return "弯下第 " + b + " 根手指：左边 " + (b - 1) + " 根，右边 " + (10 - b) + " 根 → " + (9 * b) + "。"; }],
+  10: ["在后面加一个0就行了！", function (b) { return b + " 后面加一个0是 " + (10 * b) + "。"; }],
+  11: ["到9为止，把数字写两遍就行！", function (b) { if (b < 10) return b + " " + X + " 11 = " + b + "" + b + "。"; return b + " " + X + " 10 = " + (10 * b) + "，再加 " + b + " = " + (11 * b) + "。"; }],
+  12: ["先乘10，再加上乘2。", function (b) { return b + " " + X + " 10 = " + (10 * b) + "，加上 " + b + " " + X + " 2 = " + (2 * b) + "。一共 " + (12 * b) + "。"; }]
+};
 function fingers(n) {
   var wrap = el("div", { "class": "fingers" });
   for (var i = 1; i <= 10; i++) {
@@ -780,7 +807,7 @@ function fingers(n) {
   return wrap;
 }
 function learnTrick(t) {
-  var tr = (LANG === "ms" ? TRICKS_MS : TRICKS_EN)[t];
+  var tr = L(TRICKS_EN, TRICKS_MS, TRICKS_ZH)[t];
   var examples = [2, 3, 4, 6, 7, 8, 9]; if (t === 11 || t === 9) examples = [2, 3, 4, 6, 7, 8, 9];
   var idx = 0;
   var ex = el("div", { "class": "fact", style: "font-size:22px;padding:14px;line-height:1.4" });
@@ -793,18 +820,18 @@ function learnTrick(t) {
     if (t === 9 && b <= 10) vis.appendChild(fingers(b));
     Snd.blip(idx);
   }
-  var more = btn(L("Another example ➜", "Contoh lain ➜"), TC[t - 1], "wide", function () {
+  var more = btn(L("Another example ➜", "Contoh lain ➜", "再来一个例子 ➜"), TC[t - 1], "wide", function () {
     idx++;
     if (idx < exampleList.length) showEx();
     else { setStepDone(t, 2); Snd.cheer(); learnFlip(t); }
   }, true);
-  show([topBar(function () { showLearn(t); }), el("div", { "class": "heading", style: "color:" + TC[t - 1], text: L("💡 Trick for the " + t + " times table", "💡 Petua sifir " + t) }),
+  show([topBar(function () { showLearn(t); }), el("div", { "class": "heading", style: "color:" + TC[t - 1], text: L("💡 Trick for the " + t + " times table", "💡 Petua sifir " + t, "💡 " + t + "的乘法表小窍门") }),
         el("div", { "class": "card", style: "margin:8px 0" }, [el("div", { "class": "center bounce", style: "font-size:56px", text: "💡" }),
           el("div", { "class": "center", style: "font-weight:900;font-size:22px;line-height:1.35", text: tr[0] })]),
-        el("div", { "class": "center", style: "font-weight:800;margin-top:6px", text: L("Let's see it work:", "Jom lihat caranya:") }),
+        el("div", { "class": "center", style: "font-weight:800;margin-top:6px", text: L("Let's see it work:", "Jom lihat caranya:", "我们来看看怎么用：") }),
         ex, vis, more], "trick");
   showEx();
-  more.addEventListener("click", function () { if (idx === exampleList.length - 1) more.innerHTML = L("Next step: Flip cards ➜", "Seterusnya: Kad imbas ➜"); });
+  more.addEventListener("click", function () { if (idx === exampleList.length - 1) more.innerHTML = L("Next step: Flip cards ➜", "Seterusnya: Kad imbas ➜", "下一步：翻卡片 ➜"); });
 }
 
 // Step 4: Flip cards — 3 new facts at a time, mixed with known ones (incremental rehearsal)
@@ -829,23 +856,23 @@ function learnFlip(t) {
   var front = el("div", { "class": "face front" }), back = el("div", { "class": "face back" });
   inner.appendChild(front); inner.appendChild(back); card.appendChild(inner);
   var prog = el("div", { "class": "center", style: "font-weight:900;font-size:18px" });
-  var hint = el("div", { "class": "center", style: "font-weight:800;min-height:26px", text: L("Say the answer out loud, then tap the card", "Sebut jawapan dengan kuat, kemudian tekan kad") });
+  var hint = el("div", { "class": "center", style: "font-weight:800;min-height:26px", text: L("Say the answer out loud, then tap the card", "Sebut jawapan dengan kuat, kemudian tekan kad", "大声说出答案，然后点卡片") });
   var btns = el("div", { "class": "row2 hidden" });
   var cur = null;
   function deal() {
     if (!deck.length) { finish(); return; }
     cur = deck.shift();
     inner.classList.remove("flipped");
-    front.innerHTML = cur + " " + X + " " + t + "<small>" + (fresh.indexOf(cur) >= 0 ? L("✨ new", "✨ baru") : "") + "</small>";
+    front.innerHTML = cur + " " + X + " " + t + "<small>" + (fresh.indexOf(cur) >= 0 ? L("✨ new", "✨ baru", "✨ 新") : "") + "</small>";
     setTimeout(function () { back.textContent = cur + " " + X + " " + t + " = " + (cur * t); }, 250);
     btns.classList.add("hidden");
-    hint.textContent = L("Say the answer out loud, then tap the card", "Sebut jawapan dengan kuat, kemudian tekan kad");
-    prog.textContent = L("Card ", "Kad ") + (done + 1) + L(" of ", " daripada ") + total;
+    hint.textContent = L("Say the answer out loud, then tap the card", "Sebut jawapan dengan kuat, kemudian tekan kad", "大声说出答案，然后点卡片");
+    prog.textContent = L("Card ", "Kad ", "卡片 ") + (done + 1) + L(" of ", " daripada ", " / ") + total;
   }
   card.addEventListener("click", function () {
     if (inner.classList.contains("flipped")) return;
     inner.classList.add("flipped"); Snd.tap();
-    btns.classList.remove("hidden"); hint.textContent = L("Did you know it?", "Kamu tahu?");
+    btns.classList.remove("hidden"); hint.textContent = L("Did you know it?", "Kamu tahu?", "你知道吗？");
   });
   function answer(ok) {
     done++;
@@ -854,8 +881,8 @@ function learnFlip(t) {
     else { Snd.wrong(); deck.splice(Math.min(2, deck.length), 0, cur); total++; }
     deal();
   }
-  btns.appendChild(btn(L("🤔 Not yet", "🤔 Belum"), C.orange, "", function () { answer(false); }, true));
-  btns.appendChild(btn(L("😊 I knew it!", "😊 Saya tahu!"), C.green, "", function () { answer(true); }, true));
+  btns.appendChild(btn(L("🤔 Not yet", "🤔 Belum", "🤔 还不会"), C.orange, "", function () { answer(false); }, true));
+  btns.appendChild(btn(L("😊 I knew it!", "😊 Saya tahu!", "😊 我知道！"), C.green, "", function () { answer(true); }, true));
   function finish() {
     fresh.forEach(function (n) { if (box(n, t) < 2) setBox(n, t, knewFirst[n] ? 2 : 1); });
     known.forEach(function (n) { boxResult(n, t, knewFirst[n] !== false); });
@@ -863,15 +890,15 @@ function learnFlip(t) {
     Snd.fanfare(); FX.big(["🃏", "⭐"]);
     var left = all.filter(function (b) { return box(b, t) < 2; }).length;
     show([topBar(function () { showLearn(t); }),
-      el("h1", { style: "margin-top:20px", text: L("Great practice! 🎉", "Latihan yang hebat! 🎉") }),
-      el("div", { "class": "center", style: "font-size:22px;font-weight:900;margin:10px 0", text: L("You practised: ", "Kamu berlatih: ") + fresh.map(function (n) { return n + " " + X + " " + t; }).join(", ") }),
-      el("div", { "class": "center", style: "font-weight:800", text: left ? L(left + " more facts in this table to learn. Come back for the next 3!", left + " lagi fakta sifir ini untuk dipelajari. Datang lagi untuk 3 seterusnya!") : L("You've practised every fact in this table! Try the quiz to win the sticker.", "Kamu sudah berlatih semua fakta sifir ini! Cuba kuiz untuk menang pelekat.") }),
-      left ? btn(L("🃏 Next 3 cards", "🃏 3 kad seterusnya"), TC[t - 1], "wide", function () { learnFlip(t); }) : null,
-      btn(L("🎯 Quiz " + X + t + " (win 2 stickers)", "🎯 Kuiz " + X + t + " (menang 2 pelekat)"), C.green, "wide", function () { showTableMenu(t); }),
-      btn(L("Back to Learn", "Kembali ke Belajar"), C.grey, "wide", function () { showLearn(t); })
+      el("h1", { style: "margin-top:20px", text: L("Great practice! 🎉", "Latihan yang hebat! 🎉", "练习得真好！🎉") }),
+      el("div", { "class": "center", style: "font-size:22px;font-weight:900;margin:10px 0", text: L("You practised: ", "Kamu berlatih: ", "你练习了：") + fresh.map(function (n) { return n + " " + X + " " + t; }).join(", ") }),
+      el("div", { "class": "center", style: "font-weight:800", text: left ? L(left + " more facts in this table to learn. Come back for the next 3!", left + " lagi fakta sifir ini untuk dipelajari. Datang lagi untuk 3 seterusnya!", "这个乘法表还有" + left + "道题要学。下次再来学下面3道！") : L("You've practised every fact in this table! Try the quiz to win the sticker.", "Kamu sudah berlatih semua fakta sifir ini! Cuba kuiz untuk menang pelekat.", "这个乘法表的每道题你都练习过了！试试测验来赢贴纸吧。") }),
+      left ? btn(L("🃏 Next 3 cards", "🃏 3 kad seterusnya", "🃏 下面3张卡片"), TC[t - 1], "wide", function () { learnFlip(t); }) : null,
+      btn(L("🎯 Quiz " + X + t + " (win 2 stickers)", "🎯 Kuiz " + X + t + " (menang 2 pelekat)", "🎯 测验 " + X + t + "（赢2张贴纸）"), C.green, "wide", function () { showTableMenu(t); }),
+      btn(L("Back to Learn", "Kembali ke Belajar", "回到学习"), C.grey, "wide", function () { showLearn(t); })
     ], "flipdone");
   }
-  show([topBar(function () { showLearn(t); }), el("div", { "class": "heading", style: "color:" + TC[t - 1], text: L("🃏 Flip cards: " + t + " times table", "🃏 Kad imbas: sifir " + t) }),
+  show([topBar(function () { showLearn(t); }), el("div", { "class": "heading", style: "color:" + TC[t - 1], text: L("🃏 Flip cards: " + t + " times table", "🃏 Kad imbas: sifir " + t, "🃏 翻卡片：" + t + "的乘法表") }),
         prog, card, hint, btns], "flip");
   deal();
 }
@@ -880,8 +907,9 @@ function learnFlip(t) {
 function learnVideo(t) {
   setStepDone(t, 4);
   Snd.pause(); // the video has its own music
-  show([topBar(function () { showLearn(t); }), el("div", { "class": "heading", style: "color:" + TC[t - 1], text: L("🎬 Music video: " + t + " times table", "🎬 Video muzik: sifir " + t) }),
-    el("iframe", { src: "songs.html?app=1&t=" + t + "&lang=" + LANG + "&speed=" + get("speed", 1) + "&voice=" + encodeURIComponent(get("voice_" + LANG, "")) + "&voiceon=" + (get("voice", true) ? 1 : 0), title: "Times table music video", allow: "autoplay", style: "flex:1;width:100%;min-height:470px;border:0;margin-top:8px" })
+  var sl = LANG === "zh" ? "en" : LANG; // songs have BM and English lyrics for now
+  show([topBar(function () { showLearn(t); }), el("div", { "class": "heading", style: "color:" + TC[t - 1], text: L("🎬 Music video: " + t + " times table", "🎬 Video muzik: sifir " + t, "🎬 音乐视频：" + t + "的乘法表") }),
+    el("iframe", { src: "songs.html?app=1&t=" + t + "&lang=" + sl + "&speed=" + get("speed", 1) + "&voice=" + encodeURIComponent(get("voice_" + sl, "")) + "&voiceon=" + (get("voice", true) ? 1 : 0), title: "Times table music video", allow: "autoplay", style: "flex:1;width:100%;min-height:470px;border:0;margin-top:8px" })
   ], "learn");
 }
 
@@ -898,12 +926,12 @@ function learnSheet(t) {
     } }, [el("div", { "class": "q", text: b + " " + X + " " + t + " =" }), a]));
   })(b);
   show([topBar(function () { showLearn(t); }),
-    el("div", { "class": "heading", style: "font-size:26px;color:" + TC[t - 1], text: L("The " + t + " times table", "Sifir " + t) }),
-    el("div", { "class": "center", style: "font-weight:700", text: cover ? L("Say the answer, then tap to check!", "Sebut jawapan, kemudian tekan untuk semak!") : L("Tap Hide answers to test yourself", "Tekan Sorok jawapan untuk uji diri") }),
+    el("div", { "class": "heading", style: "font-size:26px;color:" + TC[t - 1], text: L("The " + t + " times table", "Sifir " + t, t + "的乘法表") }),
+    el("div", { "class": "center", style: "font-weight:700", text: cover ? L("Say the answer, then tap to check!", "Sebut jawapan, kemudian tekan untuk semak!", "说出答案，然后点一下检查！") : L("Tap Hide answers to test yourself", "Tekan Sorok jawapan untuk uji diri", "点 隐藏答案 来考考自己") }),
     list,
     el("div", { "class": "row2" }, [
-      btn(cover ? L("Show answers", "Tunjuk jawapan") : L("Hide answers", "Sorok jawapan"), C.orange, "", function () { cover = !cover; learnSheet(t); }),
-      btn(L("🎯 Quiz ", "🎯 Kuiz ") + X + t, C.green, "", function () { showTableMenu(t); })
+      btn(cover ? L("Show answers", "Tunjuk jawapan", "显示答案") : L("Hide answers", "Sorok jawapan", "隐藏答案"), C.orange, "", function () { cover = !cover; learnSheet(t); }),
+      btn(L("🎯 Quiz ", "🎯 Kuiz ", "🎯 测验 ") + X + t, C.green, "", function () { showTableMenu(t); })
     ])
   ], "sheet");
 }
@@ -949,7 +977,7 @@ function todayQueue() {
 function boxColour(n, s) { return !s ? "#fff" : ["#ffd8a8", "#ffe066", "#d8f5a2", "#8ce99a", "#40c057", "#fab005"][n]; }
 function showMap() {
   var grid = el("div", { "class": "fmap" });
-  var info = el("div", { "class": "fact", style: "font-size:24px", text: L("Tap a square", "Tekan satu petak") });
+  var info = el("div", { "class": "fact", style: "font-size:24px", text: L("Tap a square", "Tekan satu petak", "点一个格子") });
   grid.appendChild(el("div", { "class": "fh", text: X }));
   for (var c = 1; c <= MAX; c++) grid.appendChild(el("div", { "class": "fh", text: String(c) }));
   for (var a = 1; a <= MAX; a++) {
@@ -958,22 +986,22 @@ function showMap() {
       var n = box(a, b), s = seen(a, b);
       var cell = el("div", { "class": "fc", style: "background:" + boxColour(n, s), text: n >= 4 ? "★" : "", onclick: function () {
         Snd.tap();
-        info.textContent = a + " " + X + " " + b + " = " + (a * b) + (a !== b ? L("  (same as ", "  (sama dengan ") + b + " " + X + " " + a + ")" : "") + "  " + (n >= 4 ? L("⭐ mastered", "⭐ dikuasai") : s ? L("learning", "sedang belajar") : L("not started", "belum mula"));
+        info.textContent = a + " " + X + " " + b + " = " + (a * b) + (a !== b ? L("  (same as ", "  (sama dengan ", "  （和 ") + b + " " + X + " " + a + L(")", ")", " 一样）") : "") + "  " + (n >= 4 ? L("⭐ mastered", "⭐ dikuasai", "⭐ 掌握了") : s ? L("learning", "sedang belajar", "正在学") : L("not started", "belum mula", "还没开始"));
       } });
       grid.appendChild(cell);
     })(a, b);
   }
   var m = masteredCount();
   show([topBar(),
-    el("h1", { text: L("My Facts Map", "Peta Fakta Saya") }),
-    el("div", { "class": "center", style: "font-weight:900;font-size:20px", text: "⭐ " + m + L(" of 78 facts mastered", " daripada 78 fakta dikuasai") }),
-    el("div", { "class": "center", style: "font-weight:700;font-size:14px;margin:4px 0 8px", text: L("3 × 7 and 7 × 3 are the same fact, so there are only 78 to learn!", "3 × 7 dan 7 × 3 ialah fakta yang sama, jadi hanya ada 78 untuk dipelajari!") }),
+    el("h1", { text: L("My Facts Map", "Peta Fakta Saya", "我的乘法地图") }),
+    el("div", { "class": "center", style: "font-weight:900;font-size:20px", text: "⭐ " + m + L(" of 78 facts mastered", " daripada 78 fakta dikuasai", " / 78 道题已掌握") }),
+    el("div", { "class": "center", style: "font-weight:700;font-size:14px;margin:4px 0 8px", text: L("3 × 7 and 7 × 3 are the same fact, so there are only 78 to learn!", "3 × 7 dan 7 × 3 ialah fakta yang sama, jadi hanya ada 78 untuk dipelajari!", "3 × 7 和 7 × 3 是同一道题，所以只要学78道！") }),
     grid, info,
     el("div", { "class": "legend" }, [
-      el("span", { html: "<i style='background:#fff'></i>" + L("Not started", "Belum mula") }), el("span", { html: "<i style='background:#ffe066'></i>" + L("Learning", "Sedang belajar") }),
-      el("span", { html: "<i style='background:#8ce99a'></i>" + L("Nearly there", "Hampir") }), el("span", { html: "<i style='background:#fab005'></i>" + L("Mastered", "Dikuasai") })
+      el("span", { html: "<i style='background:#fff'></i>" + L("Not started", "Belum mula", "还没开始") }), el("span", { html: "<i style='background:#ffe066'></i>" + L("Learning", "Sedang belajar", "正在学") }),
+      el("span", { html: "<i style='background:#8ce99a'></i>" + L("Nearly there", "Hampir", "快学会了") }), el("span", { html: "<i style='background:#fab005'></i>" + L("Mastered", "Dikuasai", "掌握了") })
     ]),
-    btn(L("⏰ Today's 5 minutes", "⏰ 5 minit hari ini"), C.purple, "wide", function () { startQuiz("today", 0); })
+    btn(L("⏰ Today's 5 minutes", "⏰ 5 minit hari ini", "⏰ 今天的5分钟"), C.purple, "wide", function () { startQuiz("today", 0); })
   ], "map");
 }
 
@@ -1020,9 +1048,9 @@ function startQuiz(mode, table, inOrder) {
 function showNoTricky() {
   show([
     el("div", { "class": "center bounce", style: "font-size:80px;margin-top:40px", text: "🦉" }),
-    el("h1", { text: L("No tricky ones yet!", "Belum ada yang susah!") }),
-    el("div", { "class": "sub", text: L("Any answer you get wrong will be saved here so you can practise it again.", "Jawapan yang salah akan disimpan di sini supaya kamu boleh berlatih lagi.") }),
-    btn(L("Back", "Kembali"), C.blue, "wide", showHome)
+    el("h1", { text: L("No tricky ones yet!", "Belum ada yang susah!", "还没有难题！") }),
+    el("div", { "class": "sub", text: L("Any answer you get wrong will be saved here so you can practise it again.", "Jawapan yang salah akan disimpan di sini supaya kamu boleh berlatih lagi.", "你答错的题会保存在这里，让你可以再练习。") }),
+    btn(L("Back", "Kembali", "返回"), C.blue, "wide", showHome)
   ], "tricky");
 }
 var V = {};
@@ -1033,13 +1061,13 @@ function buildQuiz() {
   for (var i = 0; i < Q.total; i++) V.dots.appendChild(el("i"));
   V.q = el("div", { "class": "question" });
   V.owl = el("div", { "class": "owl", text: "🦉" });
-  V.say = el("div", { "class": "bubble", text: L("You can do it!", "Kamu boleh!") });
+  V.say = el("div", { "class": "bubble", text: L("You can do it!", "Kamu boleh!", "你能行！") });
   V.area = el("div", { style: "flex:1;display:flex;flex-direction:column" });
-  V.next = btn(L("Next ➜", "Seterusnya ➜"), C.blue, "next hidden", next);
-  var heading = Q.mode === "table" ? L("The " + Q.table + " times table" + (Q.inOrder ? " (in order)" : " (mixed up)"), "Sifir " + Q.table + (Q.inOrder ? " (ikut turutan)" : " (bercampur)"))
-              : Q.mode === "mixed" ? L("Mixed tables", "Sifir campur") : Q.mode === "today" ? L("⏰ Today's 5 minutes", "⏰ 5 minit hari ini") : L("Tricky ones", "Yang susah");
+  V.next = btn(L("Next ➜", "Seterusnya ➜", "下一题 ➜"), C.blue, "next hidden", next);
+  var heading = Q.mode === "table" ? L("The " + Q.table + " times table" + (Q.inOrder ? " (in order)" : " (mixed up)"), "Sifir " + Q.table + (Q.inOrder ? " (ikut turutan)" : " (bercampur)"), Q.table + "的乘法表" + (Q.inOrder ? "（按顺序）" : "（打乱顺序）"))
+              : Q.mode === "mixed" ? L("Mixed tables", "Sifir campur", "混合乘法表") : Q.mode === "today" ? L("⏰ Today's 5 minutes", "⏰ 5 minit hari ini", "⏰ 今天的5分钟") : L("Tricky ones", "Yang susah", "难题");
   show([
-    el("div", { "class": "top" }, [btn(L("← Home", "← Utama"), C.grey, "home", showHome), V.prog, V.streak, langBtn(), musicBtn()]),
+    el("div", { "class": "top" }, [btn(L("← Home", "← Utama", "← 主页"), C.grey, "home", showHome), V.prog, V.streak, langBtn(), musicBtn()]),
     el("div", { "class": "heading", style: "color:" + (Q.mode === "table" ? TC[Q.table - 1] : C.purple), text: heading }),
     V.dots, V.q,
     el("div", { "class": "mascot" }, [V.owl, V.say]),
@@ -1052,7 +1080,7 @@ function owlSays(txt, anim) {
   if (anim) { void V.owl.offsetWidth; V.owl.classList.add(anim); }
 }
 function updateProgress() {
-  V.prog.textContent = Q.cur && Q.cur[2] ? L("Try again!", "Cuba lagi!") : Math.min(Q.asked, Q.total) + L(" of ", " / ") + Q.total;
+  V.prog.textContent = Q.cur && Q.cur[2] ? L("Try again!", "Cuba lagi!", "再试一次！") : Math.min(Q.asked, Q.total) + L(" of ", " / ", " / ") + Q.total;
   V.streak.textContent = Q.streak >= 2 ? "🔥" + Q.streak : "";
   var dots = V.dots.children;
   for (var i = 0; i < dots.length; i++) {
@@ -1074,8 +1102,8 @@ function next() {
   Q.answered = false;
   updateProgress();
   setQuestion(Q.cur[0] + " " + X + " " + Q.cur[1], C.purple);
-  if (Q.cur[2]) owlSays(L("Let's try this one again! You remember it?", "Jom cuba yang ini lagi! Kamu ingat?"), "pop");
-  else if (Q.asked === 1) owlSays(pickOne(LANG === "ms" ? ["Kamu boleh!", "Sedia? Jom!", "Fikir baik-baik!"] : ["You can do it!", "Ready? Let's go!", "Think carefully!"]));
+  if (Q.cur[2]) owlSays(L("Let's try this one again! You remember it?", "Jom cuba yang ini lagi! Kamu ingat?", "我们再试一次这道题！你记得吗？"), "pop");
+  else if (Q.asked === 1) owlSays(pickOne(L(["You can do it!", "Ready? Let's go!", "Think carefully!"], ["Kamu boleh!", "Sedia? Jom!", "Fikir baik-baik!"], ["你能行！", "准备好了吗？开始！", "仔细想一想！"])));
   V.next.classList.add("hidden");
   V.area.innerHTML = "";
   if (get("type_mode", false)) buildKeypad(); else buildChoices();
@@ -1143,9 +1171,9 @@ function submit(v, fromEl) {
     setQuestion(full, C.green, "pop");
     FX.small(fromEl || V.q);
     var p = pickOne(PRAISE);
-    if (Q.streak >= 3 && Q.streak % 3 === 0) { p = L(Q.streak + " in a row! You're on fire! 🔥", Q.streak + " berturut-turut! Hebatnya! 🔥"); FX.small(V.q); }
+    if (Q.streak >= 3 && Q.streak % 3 === 0) { p = L(Q.streak + " in a row! You're on fire! 🔥", Q.streak + " berturut-turut! Hebatnya! 🔥", "连续答对" + Q.streak + "题！你太厉害了！🔥"); FX.small(V.q); }
     owlSays(p, "wiggle");
-    if (Q.streak % 3 === 0 || Math.random() < 0.35) speak(p.replace(/[^\w !',.\u00C0-\u024F]/g, ""));
+    if (Q.streak % 3 === 0 || Math.random() < 0.35) speak(p.replace(/[^\w !',.\u00C0-\u024F\u3000-\u303F\u4E00-\u9FFF\uFF01-\uFF1F]/g, ""));
     if (V.box && get("type_mode", false)) V.box.style.color = C.green;
     updateProgress();
     timer = setTimeout(next, 1300);
@@ -1175,44 +1203,44 @@ function showResults() {
     newUnlock = wasLocked && unlocked(Q.table + 1);
   }
   markPlayedToday();
-  var msg = perfect ? L("PERFECT! 🏆", "SEMPURNA! 🏆") : stars === 2 ? L("Excellent work! 🎉", "Cemerlang! 🎉") : stars === 1 ? L("Good effort! 👍", "Usaha yang baik! 👍") : L("Keep practising! 💪", "Teruskan berlatih! 💪");
+  var msg = perfect ? L("PERFECT! 🏆", "SEMPURNA! 🏆", "满分！🏆") : stars === 2 ? L("Excellent work! 🎉", "Cemerlang! 🎉", "做得非常好！🎉") : stars === 1 ? L("Good effort! 👍", "Usaha yang baik! 👍", "很努力！👍") : L("Keep practising! 💪", "Teruskan berlatih! 💪", "继续练习！💪");
   var nodes = [
     el("h1", { style: "margin-top:16px;font-size:40px", text: msg }),
     el("div", { "class": "big-stars pop", text: starStr(stars) }),
-    el("div", { "class": "center", style: "font-size:24px;font-weight:900", text: L(c + " out of " + n + " right first time", c + " daripada " + n + " betul pada cubaan pertama") })
+    el("div", { "class": "center", style: "font-size:24px;font-weight:900", text: L(c + " out of " + n + " right first time", c + " daripada " + n + " betul pada cubaan pertama", "第一次就答对 " + c + " / " + n + " 题") })
   ];
   if (Q.mode === "table" && perfect) {
     var st = stk(Q.table, qm);
     nodes.push(el("div", { "class": "card", style: "margin-top:14px" }, [
       el("div", { "class": "bigsticker bounce", text: st[0] }),
       el("div", { "class": "center", style: "font-weight:900;font-size:22px;color:#c2255c", text: newSticker
-        ? L("You won the " + st[1] + " sticker for the " + Q.table + " times table!", "Kamu menang pelekat " + st[1] + " untuk sifir " + Q.table + "!")
-        : L("You know the whole " + Q.table + " times table! Superstar!", "Kamu tahu seluruh sifir " + Q.table + "! Bintang!") })
+        ? L("You won the " + st[1] + " sticker for the " + Q.table + " times table!", "Kamu menang pelekat " + st[1] + " untuk sifir " + Q.table + "!", "你赢得了" + Q.table + "的乘法表的" + st[1] + "贴纸！")
+        : L("You know the whole " + Q.table + " times table! Superstar!", "Kamu tahu seluruh sifir " + Q.table + "! Bintang!", "你会整个" + Q.table + "的乘法表了！超级明星！") })
     ]));
   } else if (Q.mode === "table") {
-    nodes.push(el("div", { "class": "center", style: "font-weight:800;margin-top:10px", text: L("Get all " + n + " right first time to win the " + stk(Q.table, qm)[1] + " sticker ", "Jawab semua " + n + " betul pada cubaan pertama untuk menang pelekat " + stk(Q.table, qm)[1] + " ") + stk(Q.table, qm)[0] }));
+    nodes.push(el("div", { "class": "center", style: "font-weight:800;margin-top:10px", text: L("Get all " + n + " right first time to win the " + stk(Q.table, qm)[1] + " sticker ", "Jawab semua " + n + " betul pada cubaan pertama untuk menang pelekat " + stk(Q.table, qm)[1] + " ", "第一次就全对" + n + "题，赢得" + stk(Q.table, qm)[1] + "贴纸 ") + stk(Q.table, qm)[0] }));
   }
-  if (Q.mode === "today") nodes.push(el("div", { "class": "center", style: "font-size:20px;font-weight:900;color:#2b8a3e;margin-top:8px", text: "⭐ " + masteredCount() + L(" of 78 facts mastered", " daripada 78 fakta dikuasai") + (dayStreak() > 1 ? "  ·  🔥 " + dayStreak() + L(" days in a row!", " hari berturut-turut!") : "") }));
-  if (Q.best >= 3) nodes.push(el("div", { "class": "center", style: "font-size:20px;font-weight:900;color:#ff7a00;margin-top:8px", text: L("Best streak: 🔥 ", "Rekod terbaik: 🔥 ") + Q.best }));
-  if (newUnlock) nodes.push(el("div", { "class": "card pop", style: "margin-top:12px;text-align:center;font-weight:900;font-size:22px;color:#2b8a3e", text: L("🔓 You unlocked the " + (Q.table + 1) + " times table!", "🔓 Kamu telah membuka sifir " + (Q.table + 1) + "!") }));
+  if (Q.mode === "today") nodes.push(el("div", { "class": "center", style: "font-size:20px;font-weight:900;color:#2b8a3e;margin-top:8px", text: "⭐ " + masteredCount() + L(" of 78 facts mastered", " daripada 78 fakta dikuasai", " / 78 道题已掌握") + (dayStreak() > 1 ? "  ·  🔥 " + dayStreak() + L(" days in a row!", " hari berturut-turut!", " 天连续练习！") : "") }));
+  if (Q.best >= 3) nodes.push(el("div", { "class": "center", style: "font-size:20px;font-weight:900;color:#ff7a00;margin-top:8px", text: L("Best streak: 🔥 ", "Rekod terbaik: 🔥 ", "最好连胜：🔥 ") + Q.best }));
+  if (newUnlock) nodes.push(el("div", { "class": "card pop", style: "margin-top:12px;text-align:center;font-weight:900;font-size:22px;color:#2b8a3e", text: L("🔓 You unlocked the " + (Q.table + 1) + " times table!", "🔓 Kamu telah membuka sifir " + (Q.table + 1) + "!", "🔓 你解锁了" + (Q.table + 1) + "的乘法表！") }));
   else if (Q.mode === "table" && Q.table < MAX && !unlocked(Q.table + 1)) nodes.push(el("div", { "class": "center", style: "font-weight:800;margin-top:8px", text: lockMsg(Q.table + 1) }));
-  if (newBest && !perfect) nodes.push(el("div", { "class": "center", style: "font-size:20px;font-weight:900;color:" + C.green + ";margin-top:6px", text: L("New best for the " + Q.table + " times table ", "Rekod baru untuk sifir " + Q.table + " ") + "(" + modeName(qm) + ")!" }));
+  if (newBest && !perfect) nodes.push(el("div", { "class": "center", style: "font-size:20px;font-weight:900;color:" + C.green + ";margin-top:6px", text: L("New best for the " + Q.table + " times table ", "Rekod baru untuk sifir " + Q.table + " ", "新纪录：" + Q.table + "的乘法表 ") + "(" + modeName(qm) + ")!" }));
   if (Q.missed.length) {
-    nodes.push(el("div", { "class": "center", style: "font-size:20px;font-weight:900;color:" + C.red + ";margin-top:14px", text: L("Let's remember these:", "Jom ingat yang ini:") }));
+    nodes.push(el("div", { "class": "center", style: "font-size:20px;font-weight:900;color:" + C.red + ";margin-top:14px", text: L("Let's remember these:", "Jom ingat yang ini:", "我们来记住这些：") }));
     Q.missed.forEach(function (f) { nodes.push(el("div", { "class": "fact", text: f[0] + " " + X + " " + f[1] + " = " + (f[0] * f[1]) })); });
   }
   var mode = Q.mode, table = Q.table, inOrder = Q.inOrder;
-  nodes.push(btn(L("Play again", "Main lagi"), C.green, "wide", function () { startQuiz(mode, table, inOrder); }));
-  if (mode === "table" && table < MAX && unlocked(table + 1)) nodes.push(btn(L("Try the " + (table + 1) + " times table ➜", "Cuba sifir " + (table + 1) + " ➜"), C.blue, "wide", function () { showTableMenu(table + 1); }));
-  if (newSticker) nodes.push(btn(L("🏆 See my stickers", "🏆 Lihat pelekat saya"), C.pink, "wide", showStickers));
-  nodes.push(btn(L("Home", "Utama"), C.grey, "wide", showHome));
+  nodes.push(btn(L("Play again", "Main lagi", "再玩一次"), C.green, "wide", function () { startQuiz(mode, table, inOrder); }));
+  if (mode === "table" && table < MAX && unlocked(table + 1)) nodes.push(btn(L("Try the " + (table + 1) + " times table ➜", "Cuba sifir " + (table + 1) + " ➜", "试试" + (table + 1) + "的乘法表 ➜"), C.blue, "wide", function () { showTableMenu(table + 1); }));
+  if (newSticker) nodes.push(btn(L("🏆 See my stickers", "🏆 Lihat pelekat saya", "🏆 看我的贴纸"), C.pink, "wide", showStickers));
+  nodes.push(btn(L("Home", "Utama", "主页"), C.grey, "wide", showHome));
   show(nodes, "results");
-  if (newUnlock && !perfect) { Snd.fanfare(); FX.big(["🔓", "⭐"]); speak(L("You unlocked the " + (Q.table + 1) + " times table!", "Kamu buka sifir " + (Q.table + 1) + "!")); }
+  if (newUnlock && !perfect) { Snd.fanfare(); FX.big(["🔓", "⭐"]); speak(L("You unlocked the " + (Q.table + 1) + " times table!", "Kamu buka sifir " + (Q.table + 1) + "!", "你解锁了" + (Q.table + 1) + "的乘法表！")); }
   else if (perfect) {
     Snd.fanfare();
     FX.big(Q.mode === "table" ? [stk(Q.table, qm)[0], "⭐"] : ["⭐", "🎉"]);
-    speak(newSticker ? L("Perfect! You won the " + stk(Q.table, qm)[1] + " sticker!", "Sempurna! Kamu menang pelekat " + stk(Q.table, qm)[1] + "!") : L("Perfect! Amazing work!", "Sempurna! Hebat sekali!"));
-  } else if (stars > 0) { Snd.cheer(); FX.small(null); speak(stars === 2 ? L("Excellent work!", "Cemerlang!") : L("Good effort!", "Usaha yang baik!")); }
+    speak(newSticker ? L("Perfect! You won the " + stk(Q.table, qm)[1] + " sticker!", "Sempurna! Kamu menang pelekat " + stk(Q.table, qm)[1] + "!", "满分！你赢得了" + stk(Q.table, qm)[1] + "贴纸！") : L("Perfect! Amazing work!", "Sempurna! Hebat sekali!", "满分！太棒了！"));
+  } else if (stars > 0) { Snd.cheer(); FX.small(null); speak(stars === 2 ? L("Excellent work!", "Cemerlang!", "做得非常好！") : L("Good effort!", "Usaha yang baik!", "很努力！")); }
 }
 
 var CUR = null;
@@ -1237,20 +1265,20 @@ function verNum(v) { return String(v).split(".").map(function (x) { return parse
 function verAtLeast(a, b) { a = verNum(a); b = verNum(b); for (var i = 0; i < Math.max(a.length, b.length); i++) { var d = (a[i] || 0) - (b[i] || 0); if (d) return d > 0; } return true; }
 var LATEST = null; // version.json from the web, once it has been read
 function verStatus(mine, latest) {
-  if (!LATEST || !navigator.onLine || !latest) return L("checking…", "menyemak…");
-  return verAtLeast(mine, latest) ? L("✔ latest", "✔ terkini") : L("⬆ new version " + latest, "⬆ versi baru " + latest);
+  if (!LATEST || !navigator.onLine || !latest) return L("checking…", "menyemak…", "检查中…");
+  return verAtLeast(mine, latest) ? L("✔ latest", "✔ terkini", "✔ 最新") : L("⬆ new version " + latest, "⬆ versi baru " + latest, "⬆ 新版本 " + latest);
 }
 var NET_FAIL = false; // last online check could not reach the internet
 function isOffline() { return !navigator.onLine || NET_FAIL; }
 function verText() {
   var apk = apkVersion();
-  if (isOffline()) return L("App ", "Aplikasi ") + VERSION + (apk ? "  ·  APK " + apk : "") + "  ·  " + L("📴 offline mode", "📴 mod luar talian");
-  return L("App ", "Aplikasi ") + VERSION + " (" + verStatus(VERSION, LATEST && LATEST.version) + ")" +
+  if (isOffline()) return L("App ", "Aplikasi ", "应用 ") + VERSION + (apk ? "  ·  APK " + apk : "") + "  ·  " + L("📴 offline mode", "📴 mod luar talian", "📴 离线模式");
+  return L("App ", "Aplikasi ", "应用 ") + VERSION + " (" + verStatus(VERSION, LATEST && LATEST.version) + ")" +
     (apk ? "  ·  APK " + apk + " (" + verStatus(apk, LATEST && LATEST.apk) + ")" : "");
 }
 var APK_URL = "https://khainfo.github.io/times-table/apk/TimesTables.apk";
 function verRow() {
-  var r = el("button", { "class": "verbtn", id: "verbtn", "aria-label": L("Check for updates", "Semak kemas kini"), text: "↻",
+  var r = el("button", { "class": "verbtn", id: "verbtn", "aria-label": L("Check for updates", "Semak kemas kini", "检查更新"), text: "↻",
     onclick: function () { Snd.tap(); checkUpdate(true); } });
   return el("div", { "class": "ver" }, [el("span", { id: "verline", text: verText() }), r, el("div", { id: "apkdl" })]);
 }
@@ -1264,13 +1292,13 @@ function showVer() {
   if (!k) return;
   var A = window.AndroidVoice;
   if (A && A.openUrl) {
-    d.appendChild(btn(L("⬇ Download APK ", "⬇ Muat turun APK ") + LATEST.apk, C.green, "dlbtn", function () { A.openUrl(APK_URL + "?v=" + encodeURIComponent(LATEST.apk)); }));
+    d.appendChild(btn(L("⬇ Download APK ", "⬇ Muat turun APK ", "⬇ 下载 APK ") + LATEST.apk, C.green, "dlbtn", function () { A.openUrl(APK_URL + "?v=" + encodeURIComponent(LATEST.apk)); }));
   } else {
     // Apps older than 2.7 cannot open the browser, so copy the link for the person to paste in the browser
-    d.appendChild(el("div", { "class": "dlnote", text: L("New APK " + LATEST.apk + ": copy the link, then paste it in Chrome", "APK baru " + LATEST.apk + ": salin pautan, kemudian tampal di Chrome") }));
+    d.appendChild(el("div", { "class": "dlnote", text: L("New APK " + LATEST.apk + ": copy the link, then paste it in Chrome", "APK baru " + LATEST.apk + ": salin pautan, kemudian tampal di Chrome", "新 APK " + LATEST.apk + "：复制链接，然后粘贴到 Chrome") }));
     d.appendChild(el("div", { "class": "dlnote dlurl", text: APK_URL }));
-    var cb = btn(L("📋 Copy link", "📋 Salin pautan"), C.green, "dlbtn", function () {
-      var ok = function () { cb.innerHTML = L("✔ Copied! Paste it in Chrome", "✔ Disalin! Tampal di Chrome"); };
+    var cb = btn(L("📋 Copy link", "📋 Salin pautan", "📋 复制链接"), C.green, "dlbtn", function () {
+      var ok = function () { cb.innerHTML = L("✔ Copied! Paste it in Chrome", "✔ Disalin! Tampal di Chrome", "✔ 已复制！粘贴到 Chrome"); };
       try { navigator.clipboard.writeText(APK_URL).then(ok, function () { copyOld(); }); } catch (e) { copyOld(); }
       function copyOld() { var t = document.createElement("textarea"); t.value = APK_URL; document.body.appendChild(t); t.select(); try { if (document.execCommand("copy")) ok(); } catch (e) {} t.remove(); }
     });
